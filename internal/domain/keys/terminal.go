@@ -48,6 +48,7 @@ const (
 	TranscodeAudioArgs         string = "metarr-transcode-audio-args"
 	VideoCompressionThresholds string = "metarr-video-compression-thresholds"
 	AudioCompressionThresholds string = "metarr-audio-compression-thresholds"
+	TranscodeMinSaving         string = "metarr-transcode-min-saving"
 )
 
 // Downloading.

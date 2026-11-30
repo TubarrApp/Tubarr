@@ -21,6 +21,7 @@ import (
 
 	"github.com/TubarrApp/gocommon/benchmark"
 	"github.com/TubarrApp/gocommon/sharedconsts"
+	"github.com/TubarrApp/gocommon/sharedvalidation"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -97,6 +98,15 @@ var rootCmd = &cobra.Command{
 					viper.Set(k, strings.Split(val, "\n"))
 				}
 			}
+
+			// Minimum saving for Metarr's codec entries ending in "?", unless set by flag for this run.
+			if !cmd.Flags().Changed(keys.TranscodeMinSaving) {
+				if val, found, err := settingsStore.GetSetting(keys.TranscodeMinSaving); err != nil {
+					logger.Pl.W("Failed to load setting %q from DB: %v", keys.TranscodeMinSaving, err)
+				} else if found {
+					viper.Set(keys.TranscodeMinSaving, val)
+				}
+			}
 		}
 
 		// Compression thresholds set by flag are checked before any Metarr run.
@@ -109,6 +119,15 @@ var rootCmd = &cobra.Command{
 			if _, err := validation.ValidateAudioCompressionThresholds(viper.GetStringSlice(keys.AudioCompressionThresholds)); err != nil {
 				return fmt.Errorf("invalid --%s: %w", keys.AudioCompressionThresholds, err)
 			}
+		}
+
+		// The minimum saving set by flag is checked too, and passed on without a "%".
+		if cmd.Flags().Changed(keys.TranscodeMinSaving) {
+			minSaving, err := sharedvalidation.ValidateTranscodeMinSaving(viper.GetString(keys.TranscodeMinSaving))
+			if err != nil {
+				return fmt.Errorf("invalid --%s: %w", keys.TranscodeMinSaving, err)
+			}
+			viper.Set(keys.TranscodeMinSaving, minSaving)
 		}
 
 		// Initialize global concurrency limits (0 = unlimited).

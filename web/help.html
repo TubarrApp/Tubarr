@@ -588,6 +588,29 @@ mc_h264:hevc</code></pre>
                   <strong>Edit &amp; Post-Process Selected</strong>. Download As options are kept and used then.
                 </li>
               </ul>
+              <h3 id="if-smaller">Only if it saves space</h3>
+              <p>
+                End a Video or Audio Transcode Codecs line with <code>?</code> to convert only if it saves space. Metarr
+                first encodes a few 20-second samples from across the video with your settings and compares them with
+                the same parts of the original. If they don't come out at least the <strong>Minimum Saving</strong>
+                smaller (on the Settings page, 20% unless changed, so at 80% of the original's size or less), it's
+                handled as if no line covered it. Lines without <code>?</code> always convert, which suits codecs your
+                devices can't play:
+              </p>
+              <div class="table-wrap">
+                <table>
+                  <tr><th>Line</th><th>Means</th></tr>
+                  <tr><td><code>vp8:av1</code></td><td>Always convert VP8 to AV1.</td></tr>
+                  <tr><td><code>mpeg2:av1</code></td><td>Always convert MPEG-2 to AV1.</td></tr>
+                  <tr><td><code>av1?</code></td><td>Convert everything else to AV1 if that saves space.</td></tr>
+                </table>
+              </div>
+              <p>
+                A <code>?</code> goes on any line that converts, such as <code>h264:av1?</code> or
+                <code>[720+]:av1?</code>, and audio lines work the same way, e.g. <code>opus?</code>. Metarr takes one
+                sample for every 12 minutes of video and never more than 10, so checking takes a small part of a
+                conversion's time on all but very short videos.
+              </p>
               <h3 id="compression-thresholds">Compression thresholds</h3>
               <p>
                 <strong>Compression Thresholds</strong> on the Settings page change the <code>hc_</code>, <code>mc_</code>
