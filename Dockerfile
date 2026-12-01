@@ -226,12 +226,14 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+# Retry downloads as in the build stage, set here rather than copied so this stage needn't wait for that one.
+RUN echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/80-retries
+
 # Same Intel PPA as the build stage, so the runtime libraries match the headers FFmpeg was built against.
 # ca-certificates goes in first, as apt needs it to reach the PPA over HTTPS.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build-base /etc/apt/keyrings/kobuk-team-intel-graphics.asc /etc/apt/keyrings/
 COPY --from=build-base /etc/apt/sources.list.d/kobuk-team-intel-graphics.list /etc/apt/sources.list.d/
-COPY --from=build-base /etc/apt/apt.conf.d/80-retries /etc/apt/apt.conf.d/
 
 RUN apt-get update --error-on=any && apt-get install -y --no-install-recommends \
     # External downloaders for yt-dlp (ffmpeg is built above, httpie is installed below)
