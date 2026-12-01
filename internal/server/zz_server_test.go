@@ -3178,24 +3178,28 @@ func pageRequests() []pageRequest {
 		{path: "/api/v1/settings/crawl-concurrency", keys: []string{"limit"}, replay: limitSetting("/api/v1/settings/crawl-concurrency")},
 		{path: "/api/v1/settings/global-download-concurrency", keys: []string{"limit"}, replay: limitSetting("/api/v1/settings/global-download-concurrency")},
 		{path: "/api/v1/settings/post-process-concurrency", keys: []string{"limit"}, replay: limitSetting("/api/v1/settings/post-process-concurrency")},
-		{path: "/api/v1/settings/compression-thresholds", keys: []string{"video", "audio", "min_saving", "min_vmaf"}, replay: func(t *testing.T) {
+		{path: "/api/v1/settings/compression-thresholds", keys: []string{"video", "audio", "min_saving", "min_vmaf", "min_avg_vmaf"}, replay: func(t *testing.T) {
 			path := "/api/v1/settings/compression-thresholds"
-			if w := sendForm(t, put, path, url.Values{"video": {"h264[1080p]:hc<3M,lc>7M"}, "audio": {"aac:lc>192k"}, "min_saving": {"25%"}, "min_vmaf": {"93.50"}}); w.Code != http.StatusOK {
+			if w := sendForm(t, put, path, url.Values{"video": {"h264[1080p]:hc<3M,lc>7M"}, "audio": {"aac:lc>192k"}, "min_saving": {"25%"}, "min_vmaf": {"90.0"}, "min_avg_vmaf": {"93.50"}}); w.Code != http.StatusOK {
 				t.Fatalf("setting compression thresholds = %d %s", w.Code, w.Body.String())
 			}
-			defer sendForm(t, put, path, url.Values{"video": {""}, "audio": {""}, "min_saving": {""}, "min_vmaf": {""}})
+			defer sendForm(t, put, path, url.Values{"video": {""}, "audio": {""}, "min_saving": {""}, "min_vmaf": {""}, "min_avg_vmaf": {""}})
 			var got struct {
-				Video     []string `json:"video"`
-				Audio     []string `json:"audio"`
-				MinSaving string   `json:"min_saving"`
-				MinVMAF   string   `json:"min_vmaf"`
+				Video      []string `json:"video"`
+				Audio      []string `json:"audio"`
+				MinSaving  string   `json:"min_saving"`
+				MinVMAF    string   `json:"min_vmaf"`
+				MinAvgVMAF string   `json:"min_avg_vmaf"`
 			}
 			fetchJSON(t, path, &got)
-			if !slices.Equal(got.Video, []string{"h264[1080]:hc<3M,lc>7M"}) || !slices.Equal(got.Audio, []string{"aac:lc>192k"}) || got.MinSaving != "25" || got.MinVMAF != "93.5" {
-				t.Errorf("compression thresholds read back as %q and %q, minimum saving %q, minimum VMAF %q", got.Video, got.Audio, got.MinSaving, got.MinVMAF)
+			if !slices.Equal(got.Video, []string{"h264[1080]:hc<3M,lc>7M"}) || !slices.Equal(got.Audio, []string{"aac:lc>192k"}) || got.MinSaving != "25" || got.MinVMAF != "90" || got.MinAvgVMAF != "93.5" {
+				t.Errorf("compression thresholds read back as %q and %q, minimum saving %q, minimum VMAF %q, minimum average VMAF %q", got.Video, got.Audio, got.MinSaving, got.MinVMAF, got.MinAvgVMAF)
 			}
 			if w := sendForm(t, put, path, url.Values{"min_vmaf": {"101"}}); w.Code != http.StatusBadRequest {
 				t.Errorf("minimum VMAF of 101 = %d %s, want %d", w.Code, w.Body.String(), http.StatusBadRequest)
+			}
+			if w := sendForm(t, put, path, url.Values{"min_avg_vmaf": {"101"}}); w.Code != http.StatusBadRequest {
+				t.Errorf("minimum average VMAF of 101 = %d %s, want %d", w.Code, w.Body.String(), http.StatusBadRequest)
 			}
 			if w := sendForm(t, put, path, url.Values{"video": {"h264:hc<7M,lc>3M"}}); w.Code != http.StatusBadRequest {
 				t.Errorf("crossed thresholds = %d %s, want %d", w.Code, w.Body.String(), http.StatusBadRequest)

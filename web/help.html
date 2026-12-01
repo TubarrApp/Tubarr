@@ -612,13 +612,15 @@ mc_h264:hevc</code></pre>
                 conversion's time on all but very short videos.
               </p>
               <p>
-                <strong>Minimum VMAF</strong>, also on the Settings page, adds a quality check for video. VMAF scores how
-                close each encoded sample looks to the part of the original it came from, out of 100 for identical, and
-                every sample must reach the minimum as well as the saving. A <code>-vf</code> in Video Encoder
+                <strong>Minimum VMAF</strong> and <strong>Minimum Average VMAF</strong>, also on the Settings page, add a
+                quality check for video. VMAF scores how close each encoded sample looks to the part of the original it
+                came from, out of 100 for identical. Every sample must reach Minimum VMAF, and the samples must reach
+                Minimum Average VMAF on average, as well as the saving. Set either or both. One weak sample is enough to
+                fail Minimum VMAF, so set it lower than you would the average. A <code>-vf</code> in Video Encoder
                 Args runs on the original's samples too, so scaling a video down isn't counted as lost quality. Downloads
                 that are already compressed score lower when the conversion smooths away their compression artifacts,
                 even if it looks as good, so start low and compare the scores Metarr logs with what you see. Scoring
-                takes extra time, most of all for 4K videos. Leave it empty for no quality check. If FFmpeg wasn't built
+                takes extra time, most of all for 4K videos. Leave both empty for no quality check. If FFmpeg wasn't built
                 with libvmaf, the quality check is skipped with a warning and only the saving counts.
               </p>
               <h3 id="compression-thresholds">Compression thresholds</h3>

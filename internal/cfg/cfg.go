@@ -99,8 +99,8 @@ var rootCmd = &cobra.Command{
 				}
 			}
 
-			// Minimum saving and VMAF for Metarr's codec entries ending in "?", unless set by flag for this run.
-			for _, k := range []string{keys.TranscodeMinSaving, keys.TranscodeMinVMAF} {
+			// Minimum saving and VMAFs for Metarr's codec entries ending in "?", unless set by flag for this run.
+			for _, k := range []string{keys.TranscodeMinSaving, keys.TranscodeMinVMAF, keys.TranscodeMinAvgVMAF} {
 				if cmd.Flags().Changed(k) {
 					continue
 				}
@@ -138,6 +138,13 @@ var rootCmd = &cobra.Command{
 				return fmt.Errorf("invalid --%s: %w", keys.TranscodeMinVMAF, err)
 			}
 			viper.Set(keys.TranscodeMinVMAF, minVMAF)
+		}
+		if cmd.Flags().Changed(keys.TranscodeMinAvgVMAF) {
+			minAvgVMAF, err := sharedvalidation.ValidateTranscodeMinVMAF(viper.GetString(keys.TranscodeMinAvgVMAF))
+			if err != nil {
+				return fmt.Errorf("invalid --%s: %w", keys.TranscodeMinAvgVMAF, err)
+			}
+			viper.Set(keys.TranscodeMinAvgVMAF, minAvgVMAF)
 		}
 
 		// Initialize global concurrency limits (0 = unlimited).

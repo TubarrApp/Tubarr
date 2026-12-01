@@ -45,4 +45,5 @@ const (
 	AudioCompressionThresholds = "--audio-compression-thresholds"
 	TranscodeMinSaving         = "--transcode-min-saving"
 	TranscodeMinVMAF           = "--transcode-min-vmaf"
+	TranscodeMinAvgVMAF        = "--transcode-min-avg-vmaf"
 )

@@ -50,6 +50,7 @@ const (
 	AudioCompressionThresholds string = "metarr-audio-compression-thresholds"
 	TranscodeMinSaving         string = "metarr-transcode-min-saving"
 	TranscodeMinVMAF           string = "metarr-transcode-min-vmaf"
+	TranscodeMinAvgVMAF        string = "metarr-transcode-min-avg-vmaf"
 )
 
 // Downloading.
