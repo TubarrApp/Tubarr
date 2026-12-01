@@ -10,6 +10,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Retry downloads, so a flapping Launchpad (it returned 503s for hours on 2026-11-23) doesn't fail the build.
 RUN echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/80-retries
 
+# Give up on an unresponsive server after 10 seconds, so the next mirror is tried quickly.
+RUN echo 'Acquire::http::Timeout "10";' > /etc/apt/apt.conf.d/80-timeout
+
 # Fall back to other mirrors, in priority order, when Ubuntu's own servers are down (archive and security were on 2026-12-01).
 RUN printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://mirrors.edge.kernel.org/ubuntu/\tpriority:3\n' > /etc/apt/ubuntu-mirrors.txt && \
     sed -i 's#^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/#URIs: mirror+file:/etc/apt/ubuntu-mirrors.txt#' /etc/apt/sources.list.d/ubuntu.sources
@@ -230,8 +233,9 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Retry downloads and fall back to other mirrors as in the build stage, set here rather than copied so this stage needn't wait for that one.
+# Retry downloads, time out unresponsive servers and fall back to other mirrors as in the build stage, set here rather than copied so this stage needn't wait for that one.
 RUN echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/80-retries
+RUN echo 'Acquire::http::Timeout "10";' > /etc/apt/apt.conf.d/80-timeout
 RUN printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://mirrors.edge.kernel.org/ubuntu/\tpriority:3\n' > /etc/apt/ubuntu-mirrors.txt && \
     sed -i 's#^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/#URIs: mirror+file:/etc/apt/ubuntu-mirrors.txt#' /etc/apt/sources.list.d/ubuntu.sources
 
