@@ -99,12 +99,15 @@ var rootCmd = &cobra.Command{
 				}
 			}
 
-			// Minimum saving for Metarr's codec entries ending in "?", unless set by flag for this run.
-			if !cmd.Flags().Changed(keys.TranscodeMinSaving) {
-				if val, found, err := settingsStore.GetSetting(keys.TranscodeMinSaving); err != nil {
-					logger.Pl.W("Failed to load setting %q from DB: %v", keys.TranscodeMinSaving, err)
+			// Minimum saving and VMAF for Metarr's codec entries ending in "?", unless set by flag for this run.
+			for _, k := range []string{keys.TranscodeMinSaving, keys.TranscodeMinVMAF} {
+				if cmd.Flags().Changed(k) {
+					continue
+				}
+				if val, found, err := settingsStore.GetSetting(k); err != nil {
+					logger.Pl.W("Failed to load setting %q from DB: %v", k, err)
 				} else if found {
-					viper.Set(keys.TranscodeMinSaving, val)
+					viper.Set(k, val)
 				}
 			}
 		}
@@ -128,6 +131,13 @@ var rootCmd = &cobra.Command{
 				return fmt.Errorf("invalid --%s: %w", keys.TranscodeMinSaving, err)
 			}
 			viper.Set(keys.TranscodeMinSaving, minSaving)
+		}
+		if cmd.Flags().Changed(keys.TranscodeMinVMAF) {
+			minVMAF, err := sharedvalidation.ValidateTranscodeMinVMAF(viper.GetString(keys.TranscodeMinVMAF))
+			if err != nil {
+				return fmt.Errorf("invalid --%s: %w", keys.TranscodeMinVMAF, err)
+			}
+			viper.Set(keys.TranscodeMinVMAF, minVMAF)
 		}
 
 		// Initialize global concurrency limits (0 = unlimited).

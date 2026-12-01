@@ -175,13 +175,14 @@ func TestMakeMetarrCommandExtSame(t *testing.T) {
 	}
 }
 
-// TestMakeMetarrCommandCompressionThresholds tests the Settings page's compression thresholds and minimum saving are passed to Metarr for every video.
+// TestMakeMetarrCommandCompressionThresholds tests the Settings page's thresholds, minimum saving and minimum VMAF are passed to Metarr for every video.
 func TestMakeMetarrCommandCompressionThresholds(t *testing.T) {
 	logger.Pl.Console = io.Discard
 	t.Cleanup(viper.Reset)
 	viper.Set(keys.VideoCompressionThresholds, []string{"h264:lc>7M", "av1[2160]:hc<10M,mc<20M"})
 	viper.Set(keys.AudioCompressionThresholds, []string{"aac:hc<96k,lc>192k"})
 	viper.Set(keys.TranscodeMinSaving, "25")
+	viper.Set(keys.TranscodeMinVMAF, "93.5")
 	c := &models.Channel{ID: 1, Name: "Cats"}
 	cu := &models.ChannelURL{URL: "https://example.com/@a", ChanURLSettings: &models.Settings{}, ChanURLMetarrArgs: &models.MetarrArgs{}}
 	v := &models.Video{URL: "https://example.com/v/1", Files: models.VideoFiles{VideoFilePath: "/videos/v.mp4", JSONFilePath: "/videos/v.json"}}
@@ -197,16 +198,21 @@ func TestMakeMetarrCommandCompressionThresholds(t *testing.T) {
 		metkeys.VideoCompressionThresholds + " av1[2160]:hc<10M,mc<20M",
 		metkeys.AudioCompressionThresholds + " aac:hc<96k,lc>192k",
 		metkeys.TranscodeMinSaving + " 25",
+		metkeys.TranscodeMinVMAF + " 93.5",
 	} {
 		if !pairs[want] {
 			t.Errorf("Metarr args %q don't hold %q", args, want)
 		}
 	}
 
-	// A blank minimum saving leaves Metarr its own.
+	// Blank ones leave Metarr its own.
 	viper.Set(keys.TranscodeMinSaving, "")
-	if args := makeMetarrCommand(v, cu, c, parsing.NewDirectoryParser(c, cu, parsing.AllTags)); slices.Contains(args, metkeys.TranscodeMinSaving) {
-		t.Errorf("Metarr args %q hold %s with no minimum saving set", args, metkeys.TranscodeMinSaving)
+	viper.Set(keys.TranscodeMinVMAF, "")
+	args = makeMetarrCommand(v, cu, c, parsing.NewDirectoryParser(c, cu, parsing.AllTags))
+	for _, flag := range []string{metkeys.TranscodeMinSaving, metkeys.TranscodeMinVMAF} {
+		if slices.Contains(args, flag) {
+			t.Errorf("Metarr args %q hold %s with nothing set", args, flag)
+		}
 	}
 }
 

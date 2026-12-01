@@ -44,4 +44,5 @@ const (
 	VideoCompressionThresholds = "--video-compression-thresholds"
 	AudioCompressionThresholds = "--audio-compression-thresholds"
 	TranscodeMinSaving         = "--transcode-min-saving"
+	TranscodeMinVMAF           = "--transcode-min-vmaf"
 )

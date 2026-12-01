@@ -38,6 +38,7 @@ func InitProgramFlags(rootCmd *cobra.Command) {
 	rootCmd.PersistentFlags().StringArray(keys.VideoCompressionThresholds, nil, "Bitrates where a source video codec's compression levels change, one codec per flag, or one codec and resolution (e.g. 'h264:hc<2.5M,lc>5M', 'av1[2160]:lc>10M')")
 	rootCmd.PersistentFlags().StringArray(keys.AudioCompressionThresholds, nil, "Bitrates where a source audio codec's compression levels change, one codec per flag (e.g. 'aac:hc<96k,lc>192k')")
 	rootCmd.PersistentFlags().String(keys.TranscodeMinSaving, "", "Percent smaller the samples of a codec entry ending in '?' must come out for it to encode (0-99, Metarr's default if blank)")
+	rootCmd.PersistentFlags().String(keys.TranscodeMinVMAF, "", "Lowest VMAF score the video samples of a codec entry ending in '?' may have for it to encode (0-100, no check if blank)")
 
 	// Debug level
 	rootCmd.PersistentFlags().Int(keys.DebugLevel, -1, "Debugging level (0 - 5)")

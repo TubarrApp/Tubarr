@@ -28,9 +28,11 @@ RUN apt-get update --error-on=any && apt-get install -y --no-install-recommends 
     build-essential \
     pkg-config \
     cmake \
+    meson \
     ninja-build \
     yasm \
     nasm \
+    xxd \
     xz-utils \
     tzdata \
     sqlite3 libsqlite3-dev \
@@ -94,6 +96,18 @@ RUN set -e && \
     ninja -j"$(nproc)" && ninja install && ldconfig && \
     rm -rf /tmp/svtav1
 
+############ Build libvmaf ############
+# Ubuntu 24.04 has no libvmaf, so build the newest release tag (vX.Y.Z), skipping release candidates.
+# xxd builds its VMAF models into the library, which FFmpeg's libvmaf filter names by version.
+RUN set -e && \
+    VMAF_REF="$(git ls-remote --tags --refs https://github.com/Netflix/vmaf.git 'v*' | sed 's#.*/##' | grep -E '^v[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)" && \
+    echo "Building libvmaf $VMAF_REF" && \
+    git clone --depth 1 --branch "$VMAF_REF" https://github.com/Netflix/vmaf.git /tmp/vmaf && \
+    meson setup /tmp/vmaf/build /tmp/vmaf/libvmaf --buildtype=release --prefix=/usr/local --libdir=lib \
+        -Ddefault_library=shared -Denable_tests=false -Denable_docs=false -Denable_tools=false && \
+    ninja -C /tmp/vmaf/build -j"$(nproc)" && ninja -C /tmp/vmaf/build install && ldconfig && \
+    rm -rf /tmp/vmaf
+
 ############ Build x265 ############
 # Ubuntu's libx265 3.5 segfaults in B-frame rate control, so build the newest release tag (X.Y[.Z]), skipping release candidates.
 # Multilib build: the 10 and 12-bit encoders are linked into the 8-bit shared library, matching Ubuntu's package.
@@ -141,6 +155,8 @@ RUN set -e && \
         --enable-libfdk-aac \
         --enable-libass \
         \
+        --enable-libvmaf \
+        \
         --enable-vaapi \
         --enable-libdrm \
         --enable-libvpl \
@@ -168,6 +184,12 @@ RUN set -e && \
 RUN ls -la /usr/local/bin
 RUN test -f /usr/local/bin/ffmpeg
 RUN test -f /usr/local/bin/ffprobe
+
+# Fail if libvmaf was built without the models Metarr's VMAF check uses (xxd missing leaves them out).
+RUN for model in vmaf_v0.6.1 vmaf_4k_v0.6.1; do \
+        ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=s=64x64:d=0.2 -f lavfi -i testsrc2=s=64x64:d=0.2 \
+            -lavfi "[0:v][1:v]libvmaf=model=version=$model" -f null - || { echo "libvmaf has no built-in $model model" >&2; exit 1; }; \
+    done
 
 ###############################
 # 3. Go builder

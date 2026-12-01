@@ -1864,16 +1864,17 @@ func (ss *serverStore) handleSetPostProcessConcurrency(w http.ResponseWriter, r 
 	writeJSON(w, r, http.StatusOK, map[string]any{"message": "Post-processing concurrency updated", "limit": limit})
 }
 
-// handleGetCompressionThresholds returns the compression thresholds and minimum saving Metarr gets for every video.
+// handleGetCompressionThresholds returns the compression thresholds, minimum saving and minimum VMAF Metarr gets for every video.
 func (ss *serverStore) handleGetCompressionThresholds(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, r, http.StatusOK, map[string]any{
 		"video":      viper.GetStringSlice(keys.VideoCompressionThresholds),
 		"audio":      viper.GetStringSlice(keys.AudioCompressionThresholds),
 		"min_saving": viper.GetString(keys.TranscodeMinSaving),
+		"min_vmaf":   viper.GetString(keys.TranscodeMinVMAF),
 	})
 }
 
-// handleSetCompressionThresholds checks and saves the compression thresholds and minimum saving Metarr gets for every video.
+// handleSetCompressionThresholds checks and saves the compression thresholds, minimum saving and minimum VMAF Metarr gets for every video.
 func (ss *serverStore) handleSetCompressionThresholds(w http.ResponseWriter, r *http.Request) {
 	video, err := validation.ValidateVideoCompressionThresholds(splitNonEmptyLines(r.FormValue("video")))
 	if err != nil {
@@ -1890,6 +1891,11 @@ func (ss *serverStore) handleSetCompressionThresholds(w http.ResponseWriter, r *
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	minVMAF, err := sharedvalidation.ValidateTranscodeMinVMAF(r.FormValue("min_vmaf"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 
 	// Save them, one per line, for Metarr runs from now on.
 	for k, lines := range map[string][]string{keys.VideoCompressionThresholds: video, keys.AudioCompressionThresholds: audio} {
@@ -1899,12 +1905,14 @@ func (ss *serverStore) handleSetCompressionThresholds(w http.ResponseWriter, r *
 		}
 		viper.Set(k, lines)
 	}
-	if err := ss.tss.SetSetting(keys.TranscodeMinSaving, minSaving); err != nil {
-		http.Error(w, fmt.Sprintf("failed to save setting %q: %v", keys.TranscodeMinSaving, err), http.StatusInternalServerError)
-		return
+	for k, value := range map[string]string{keys.TranscodeMinSaving: minSaving, keys.TranscodeMinVMAF: minVMAF} {
+		if err := ss.tss.SetSetting(k, value); err != nil {
+			http.Error(w, fmt.Sprintf("failed to save setting %q: %v", k, err), http.StatusInternalServerError)
+			return
+		}
+		viper.Set(k, value)
 	}
-	viper.Set(keys.TranscodeMinSaving, minSaving)
-	writeJSON(w, r, http.StatusOK, map[string]any{"message": "Compression thresholds updated", "video": video, "audio": audio, "min_saving": minSaving})
+	writeJSON(w, r, http.StatusOK, map[string]any{"message": "Compression thresholds updated", "video": video, "audio": audio, "min_saving": minSaving, "min_vmaf": minVMAF})
 }
 
 // handleGetDomainLimits returns all per-domain download and crawl concurrency limits.
