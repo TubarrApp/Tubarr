@@ -10,6 +10,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Retry downloads, so a flapping Launchpad (it returned 503s for hours on 2026-11-23) doesn't fail the build.
 RUN echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/80-retries
 
+# Fall back to other mirrors, in priority order, when Ubuntu's own servers are down (archive and security were on 2026-12-01).
+RUN printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://mirrors.edge.kernel.org/ubuntu/\tpriority:3\n' > /etc/apt/ubuntu-mirrors.txt && \
+    sed -i 's#^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/#URIs: mirror+file:/etc/apt/ubuntu-mirrors.txt#' /etc/apt/sources.list.d/ubuntu.sources
+
 # Intel's kobuk-team PPA carries the current Intel media stack; Ubuntu 24.04's is from early 2024.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates wget && \
     mkdir -p /etc/apt/keyrings && \
@@ -226,8 +230,10 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Retry downloads as in the build stage, set here rather than copied so this stage needn't wait for that one.
+# Retry downloads and fall back to other mirrors as in the build stage, set here rather than copied so this stage needn't wait for that one.
 RUN echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/80-retries
+RUN printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://mirrors.edge.kernel.org/ubuntu/\tpriority:3\n' > /etc/apt/ubuntu-mirrors.txt && \
+    sed -i 's#^URIs: http://\(archive\|security\)\.ubuntu\.com/ubuntu/#URIs: mirror+file:/etc/apt/ubuntu-mirrors.txt#' /etc/apt/sources.list.d/ubuntu.sources
 
 # Same Intel PPA as the build stage, so the runtime libraries match the headers FFmpeg was built against.
 # ca-certificates goes in first, as apt needs it to reach the PPA over HTTPS.
