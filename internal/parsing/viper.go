@@ -413,6 +413,21 @@ func ApplyMetarrArgsInput(dst *models.MetarrArgs, in *models.MetarrArgsInput, le
 			return fmt.Errorf("invalid %s: %w", keys.TranscodeAudioArgs, err)
 		}
 	}
+	if v := in.TranscodeMinSaving; v != nil {
+		if dst.TranscodeMinSaving, err = sharedvalidation.ValidateTranscodeMinSaving(*v); err != nil {
+			return fmt.Errorf("invalid %s: %w", keys.TranscodeMinSaving, err)
+		}
+	}
+	if v := in.TranscodeMinVMAF; v != nil {
+		if dst.TranscodeMinVMAF, err = sharedvalidation.ValidateTranscodeMinVMAF(*v); err != nil {
+			return fmt.Errorf("invalid %s: %w", keys.TranscodeMinVMAF, err)
+		}
+	}
+	if v := in.TranscodeMinAvgVMAF; v != nil {
+		if dst.TranscodeMinAvgVMAF, err = sharedvalidation.ValidateTranscodeMinVMAF(*v); err != nil {
+			return fmt.Errorf("invalid %s: %w", keys.TranscodeMinAvgVMAF, err)
+		}
+	}
 	return nil
 }
 

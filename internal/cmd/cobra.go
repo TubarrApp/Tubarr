@@ -178,7 +178,7 @@ func SetNotifyFlags(cmd *cobra.Command, notification *[]string) {
 }
 
 // SetTranscodeFlags sets flags related to video transcoding.
-func SetTranscodeFlags(cmd *cobra.Command, gpu, gpuNode *string, videoArgs, audioArgs, videoCodec, audioCodec *[]string) {
+func SetTranscodeFlags(cmd *cobra.Command, gpu, gpuNode, minSaving, minVMAF, minAvgVMAF *string, videoArgs, audioArgs, videoCodec, audioCodec *[]string) {
 	if gpu != nil {
 		cmd.Flags().StringVar(gpu, keys.TranscodeGPU, "", "GPU for transcoding.")
 	}
@@ -201,6 +201,18 @@ func SetTranscodeFlags(cmd *cobra.Command, gpu, gpuNode *string, videoArgs, audi
 
 	if videoCodec != nil {
 		cmd.Flags().StringSliceVar(videoCodec, keys.TranscodeCodec, nil, "Video codec to encode to: one for every video, 'from:to' pairs, or pairs by resolution (e.g. 'hevc', 'vp9:av1', 'h264[1080+]:hevc', '[720+]:av1').")
+	}
+
+	if minSaving != nil {
+		cmd.Flags().StringVar(minSaving, keys.TranscodeMinSaving, "", "Percent smaller the samples of a codec entry ending in '?' must come out for it to encode (0-99, Metarr's default if blank)")
+	}
+
+	if minVMAF != nil {
+		cmd.Flags().StringVar(minVMAF, keys.TranscodeMinVMAF, "", "Lowest VMAF score every video sample of a codec entry ending in '?' must have for it to encode (0-100, 0 for no check)")
+	}
+
+	if minAvgVMAF != nil {
+		cmd.Flags().StringVar(minAvgVMAF, keys.TranscodeMinAvgVMAF, "", "Lowest VMAF score the video samples of a codec entry ending in '?' must average for it to encode (0-100, 0 for no check)")
 	}
 }
 

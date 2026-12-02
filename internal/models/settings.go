@@ -105,6 +105,11 @@ type MetarrArgs struct {
 	TranscodeVideoArgs   []string `json:"metarr_transcode_video_args"`
 	TranscodeAudioArgs   []string `json:"metarr_transcode_audio_args"`
 	ExtraFFmpegArgs      string   `json:"metarr_extra_ffmpeg_args"`
+
+	// What samples of a codec line ending in '?' must reach for it to encode. Strings, so blank inherits and 0 is a choice.
+	TranscodeMinSaving  string `json:"metarr_transcode_min_saving"`
+	TranscodeMinVMAF    string `json:"metarr_transcode_min_vmaf"`
+	TranscodeMinAvgVMAF string `json:"metarr_transcode_min_avg_vmaf"`
 }
 
 // FilteredMetaOps allows meta operation entry based on filter matching.
@@ -373,6 +378,15 @@ func ChildMetarrArgsMatchParent(parent *MetarrArgs, child *MetarrArgs) bool {
 	if child.ExtraFFmpegArgs != "" && child.ExtraFFmpegArgs != parent.ExtraFFmpegArgs {
 		return false
 	}
+	if child.TranscodeMinSaving != "" && child.TranscodeMinSaving != parent.TranscodeMinSaving {
+		return false
+	}
+	if child.TranscodeMinVMAF != "" && child.TranscodeMinVMAF != parent.TranscodeMinVMAF {
+		return false
+	}
+	if child.TranscodeMinAvgVMAF != "" && child.TranscodeMinAvgVMAF != parent.TranscodeMinAvgVMAF {
+		return false
+	}
 
 	// Boolean comparisons
 	if child.PurgeOriginalVideo != nil && (parent.PurgeOriginalVideo == nil || *parent.PurgeOriginalVideo != *child.PurgeOriginalVideo) {
@@ -529,6 +543,15 @@ func MetarrArgsAllZero(m *MetarrArgs) bool {
 		return false
 	}
 	if m.ExtraFFmpegArgs != "" {
+		return false
+	}
+	if m.TranscodeMinSaving != "" {
+		return false
+	}
+	if m.TranscodeMinVMAF != "" {
+		return false
+	}
+	if m.TranscodeMinAvgVMAF != "" {
 		return false
 	}
 

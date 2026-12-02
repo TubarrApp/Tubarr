@@ -393,6 +393,18 @@
                               <span class="text-gray-500 dark:text-gray-400">Extra FFmpeg Args:</span>
                               <span :class="channel.metarr?.metarr_extra_ffmpeg_args ? 'font-mono' : ''" class="ml-2 text-gray-900 dark:text-white text-sm break-words" x-text="channel.metarr?.metarr_extra_ffmpeg_args || 'Not set'"></span>
                             </div>
+                            <div>
+                              <span class="text-gray-500 dark:text-gray-400">Minimum Saving:</span>
+                              <span class="ml-2 text-gray-900 dark:text-white" x-text="channel.metarr?.metarr_transcode_min_saving ? channel.metarr.metarr_transcode_min_saving + '%' : 'Not set'"></span>
+                            </div>
+                            <div>
+                              <span class="text-gray-500 dark:text-gray-400">Minimum VMAF:</span>
+                              <span class="ml-2 text-gray-900 dark:text-white" x-text="channel.metarr?.metarr_transcode_min_vmaf || 'Not set'"></span>
+                            </div>
+                            <div>
+                              <span class="text-gray-500 dark:text-gray-400">Minimum Average VMAF:</span>
+                              <span class="ml-2 text-gray-900 dark:text-white" x-text="channel.metarr?.metarr_transcode_min_avg_vmaf || 'Not set'"></span>
+                            </div>
 
                             <h5 class="col-span-full mt-2 text-sm font-semibold text-gray-800 dark:text-white/90">Resource Usage</h5>
                             <div>

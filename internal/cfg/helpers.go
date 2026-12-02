@@ -75,8 +75,8 @@ func setChannelSettingsFlags(c *cobra.Command, f *models.ChannelFlagValues) {
 		&f.OutDir, &f.MetaPurge, &f.RenameStyle, &f.MetaOpsFile, &f.FilteredMetaOpsFile, &f.FilenameOpsFile,
 		&f.FilteredFilenameOpsFile, &f.FilenameOps, &f.FilteredFilenameOps, &f.MetaOps, &f.FilteredMetaOps)
 
-	cmd.SetTranscodeFlags(c, &f.TranscodeGPU, &f.TranscodeGPUNode, &f.TranscodeVideoArgs, &f.TranscodeAudioArgs,
-		&f.TranscodeVideoCodec, &f.TranscodeAudioCodec)
+	cmd.SetTranscodeFlags(c, &f.TranscodeGPU, &f.TranscodeGPUNode, &f.TranscodeMinSaving, &f.TranscodeMinVMAF, &f.TranscodeMinAvgVMAF,
+		&f.TranscodeVideoArgs, &f.TranscodeAudioArgs, &f.TranscodeVideoCodec, &f.TranscodeAudioCodec)
 
 	cmd.SetCustomYDLPArgFlags(c, &f.ExtraYTDLPVideoArgs, &f.ExtraYTDLPMetaArgs, &f.ExtraYTDLPCrawlArgs)
 
@@ -257,6 +257,15 @@ func mergeFlagsIntoInput(cmd *cobra.Command, f *models.ChannelFlagValues, in *mo
 	}
 	if cmd.Flags().Changed(keys.TranscodeAudioCodec) {
 		in.TranscodeAudioCodec = &f.TranscodeAudioCodec
+	}
+	if cmd.Flags().Changed(keys.TranscodeMinSaving) {
+		in.TranscodeMinSaving = &f.TranscodeMinSaving
+	}
+	if cmd.Flags().Changed(keys.TranscodeMinVMAF) {
+		in.TranscodeMinVMAF = &f.TranscodeMinVMAF
+	}
+	if cmd.Flags().Changed(keys.TranscodeMinAvgVMAF) {
+		in.TranscodeMinAvgVMAF = &f.TranscodeMinAvgVMAF
 	}
 	if cmd.Flags().Changed(keys.ExtraYTDLPVideoArgs) {
 		in.ExtraYTDLPVideoArgs = &f.ExtraYTDLPVideoArgs

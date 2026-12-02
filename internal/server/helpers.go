@@ -187,6 +187,9 @@ type metarrArgsResponse struct {
 	AudioCodecs             []string `json:"metarr_transcode_audio_codecs,omitempty"`
 	VideoArgs               []string `json:"metarr_transcode_video_args,omitempty"`
 	AudioArgs               []string `json:"metarr_transcode_audio_args,omitempty"`
+	MinSaving               string   `json:"metarr_transcode_min_saving,omitempty"`
+	MinVMAF                 string   `json:"metarr_transcode_min_vmaf,omitempty"`
+	MinAvgVMAF              string   `json:"metarr_transcode_min_avg_vmaf,omitempty"`
 	ExtraFFmpegArgs         string   `json:"metarr_extra_ffmpeg_args,omitempty"`
 	FilenameOpsFile         string   `json:"metarr_filename_ops_file,omitempty"`
 	FilteredFilenameOpsFile string   `json:"metarr_filtered_filename_ops_file,omitempty"`
@@ -225,6 +228,9 @@ func newMetarrArgsResponse(m *models.MetarrArgs) *metarrArgsResponse {
 		AudioCodecs:             m.TranscodeAudioCodecs,
 		VideoArgs:               m.TranscodeVideoArgs,
 		AudioArgs:               m.TranscodeAudioArgs,
+		MinSaving:               m.TranscodeMinSaving,
+		MinVMAF:                 m.TranscodeMinVMAF,
+		MinAvgVMAF:              m.TranscodeMinAvgVMAF,
 		ExtraFFmpegArgs:         m.ExtraFFmpegArgs,
 		FilenameOpsFile:         m.FilenameOpsFile,
 		FilteredFilenameOpsFile: m.FilteredFilenameOpsFile,
@@ -511,6 +517,9 @@ type metarrArgsInput struct {
 	AudioCodecs             *string  `json:"metarr_transcode_audio_codecs"`
 	VideoArgs               *string  `json:"metarr_transcode_video_args"` // Newline-separated, as in the main form.
 	AudioArgs               *string  `json:"metarr_transcode_audio_args"`
+	MinSaving               *string  `json:"metarr_transcode_min_saving"`
+	MinVMAF                 *string  `json:"metarr_transcode_min_vmaf"`
+	MinAvgVMAF              *string  `json:"metarr_transcode_min_avg_vmaf"`
 	MetarrConcurrency       *int     `json:"metarr_concurrency"`
 	MaxCPU                  *float64 `json:"metarr_max_cpu_usage"`
 	FilenameOps             *string  `json:"metarr_filename_ops"`
@@ -728,6 +737,9 @@ func (in *metarrArgsInput) input() *models.MetarrArgsInput {
 		TranscodeAudioArgs:      linesInput(in.AudioArgs, splitNonEmptyLines),
 		TranscodeVideoCodec:     linesInput(in.VideoCodecs, splitNonEmptyLines),
 		TranscodeAudioCodec:     linesInput(in.AudioCodecs, splitNonEmptyLines),
+		TranscodeMinSaving:      in.MinSaving,
+		TranscodeMinVMAF:        in.MinVMAF,
+		TranscodeMinAvgVMAF:     in.MinAvgVMAF,
 		MinFreeMem:              in.MinFreeMem,
 		MaxCPU:                  in.MaxCPU,
 		MetarrConcurrency:       in.MetarrConcurrency,
@@ -911,6 +923,9 @@ func metarrArgsFromForm(r *http.Request) (*models.MetarrArgs, error) {
 		TranscodeAudioArgs:      linesInput(formString(r, jsonkeys.MetarrTranscodeAudioArgs), splitNonEmptyLines),
 		TranscodeVideoCodec:     linesInput(formString(r, jsonkeys.MetarrVideoCodecs), splitNonEmptyLines),
 		TranscodeAudioCodec:     linesInput(formString(r, jsonkeys.MetarrAudioCodecs), splitNonEmptyLines),
+		TranscodeMinSaving:      formString(r, jsonkeys.MetarrTranscodeMinSaving),
+		TranscodeMinVMAF:        formString(r, jsonkeys.MetarrTranscodeMinVMAF),
+		TranscodeMinAvgVMAF:     formString(r, jsonkeys.MetarrTranscodeMinAvgVMAF),
 		MinFreeMem:              formString(r, jsonkeys.MetarrMinFreeMem),
 		MaxCPU:                  &maxCPU,
 		MetarrConcurrency:       &concurrency,
@@ -1114,6 +1129,9 @@ func matchesChannelURL(cu *models.ChannelURL, defaults models.OverrideLines, o *
 		cmp.Or(o.MinFreeMem, m.MinFreeMem) == m.MinFreeMem &&
 		cmp.Or(o.TranscodeGPU, m.TranscodeGPU) == m.TranscodeGPU &&
 		cmp.Or(o.TranscodeGPUNode, m.TranscodeGPUNode) == m.TranscodeGPUNode &&
+		cmp.Or(o.TranscodeMinSaving, m.TranscodeMinSaving) == m.TranscodeMinSaving &&
+		cmp.Or(o.TranscodeMinVMAF, m.TranscodeMinVMAF) == m.TranscodeMinVMAF &&
+		cmp.Or(o.TranscodeMinAvgVMAF, m.TranscodeMinAvgVMAF) == m.TranscodeMinAvgVMAF &&
 		o.ExtraFFmpegArgs == m.ExtraFFmpegArgs &&
 		slices.Equal(o.TranscodeVideoCodecs, m.TranscodeVideoCodecs) &&
 		slices.Equal(o.TranscodeAudioCodecs, m.TranscodeAudioCodecs) &&

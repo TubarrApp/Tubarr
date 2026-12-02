@@ -271,6 +271,12 @@ func clearURLSettings(s *models.Settings, m *models.MetarrArgs, names []string) 
 			m.TranscodeVideoCodecs = nil
 		case keys.TranscodeAudioCodec:
 			m.TranscodeAudioCodecs = nil
+		case keys.TranscodeMinSaving:
+			m.TranscodeMinSaving = ""
+		case keys.TranscodeMinVMAF:
+			m.TranscodeMinVMAF = ""
+		case keys.TranscodeMinAvgVMAF:
+			m.TranscodeMinAvgVMAF = ""
 		case keys.MMinFreeMem:
 			m.MinFreeMem = ""
 		case keys.MMaxCPU:

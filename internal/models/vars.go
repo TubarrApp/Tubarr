@@ -108,6 +108,9 @@ type MetarrArgsInput struct {
 	TranscodeAudioArgs  *[]string `viper:"metarr-transcode-audio-args"`
 	TranscodeVideoCodec *[]string `viper:"metarr-transcode-video-codecs"`
 	TranscodeAudioCodec *[]string `viper:"metarr-transcode-audio-codecs"`
+	TranscodeMinSaving  *string   `viper:"metarr-transcode-min-saving"`
+	TranscodeMinVMAF    *string   `viper:"metarr-transcode-min-vmaf"`
+	TranscodeMinAvgVMAF *string   `viper:"metarr-transcode-min-avg-vmaf"`
 
 	// Resources and limits.
 	AutoPostProcess   *bool    `viper:"metarr-auto-post-process"`

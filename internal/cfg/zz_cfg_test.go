@@ -709,6 +709,9 @@ func settingsFixture(t *testing.T) ([]settingsKey, *models.Settings, *models.Met
 		{keys.TranscodeAudioCodec, "TranscodeAudioCodecs", true, []string{"aac"}, []string{}},
 		{keys.TranscodeVideoArgs, "TranscodeVideoArgs", true, []string{"av1:-crf 35"}, []string{}},
 		{keys.TranscodeAudioArgs, "TranscodeAudioArgs", true, []string{"aac:-b:a 128k"}, []string{}},
+		{keys.TranscodeMinSaving, "TranscodeMinSaving", true, "25%", ""},
+		{keys.TranscodeMinVMAF, "TranscodeMinVMAF", true, "93.50", ""},
+		{keys.TranscodeMinAvgVMAF, "TranscodeMinAvgVMAF", true, "95", ""},
 	}
 
 	must := func(err error) {
@@ -772,6 +775,9 @@ func settingsFixture(t *testing.T) ([]settingsKey, *models.Settings, *models.Met
 		TranscodeVideoArgs:      []string{"av1:-crf 35"},
 		TranscodeAudioArgs:      []string{"aac:-b:a 128k"},
 		ExtraFFmpegArgs:         "-map 0",
+		TranscodeMinSaving:      "25",
+		TranscodeMinVMAF:        "93.5",
+		TranscodeMinAvgVMAF:     "95",
 
 		MetaOpsReplaceInherited:             true,
 		FilteredMetaOpsReplaceInherited:     true,

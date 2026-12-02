@@ -554,6 +554,9 @@ func mergeMetarrArgs(u, ch *models.MetarrArgs) {
 	u.TranscodeVideoArgs = inheritSlice(u.TranscodeVideoArgs, ch.TranscodeVideoArgs)
 	u.TranscodeAudioArgs = inheritSlice(u.TranscodeAudioArgs, ch.TranscodeAudioArgs)
 	u.ExtraFFmpegArgs = cmp.Or(u.ExtraFFmpegArgs, ch.ExtraFFmpegArgs)
+	u.TranscodeMinSaving = cmp.Or(u.TranscodeMinSaving, ch.TranscodeMinSaving)
+	u.TranscodeMinVMAF = cmp.Or(u.TranscodeMinVMAF, ch.TranscodeMinVMAF)
+	u.TranscodeMinAvgVMAF = cmp.Or(u.TranscodeMinAvgVMAF, ch.TranscodeMinAvgVMAF)
 }
 
 // channelURLLevels returns the levels a channel URL's filters and op lists come from, farthest first: its channel's (set

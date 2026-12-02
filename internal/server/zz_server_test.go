@@ -2398,6 +2398,9 @@ func formSamples(t *testing.T) map[string][2]string {
 		"metarr_transcode_audio_codecs":           {"aac:opus", "flac:mp3"},
 		"metarr_transcode_video_args":             {"hevc:-crf 23", "av1:-crf 35 -preset 6\nvp9:-crf 31"},
 		"metarr_transcode_audio_args":             {"opus:-b:a 96k", "mp3:-q:a 2\naac:-b:a 128k -ac 2"},
+		"metarr_transcode_min_saving":             {"25", "0"},
+		"metarr_transcode_min_vmaf":               {"90", "93.5"},
+		"metarr_transcode_min_avg_vmaf":           {"95", "0"},
 		"metarr_extra_ffmpeg_args":                {"-threads 2", "-threads 4"},
 		"metarr_filename_ops":                     {"prefix:[CAT] ", "suffix: [DOG]"},
 		"metarr_filename_ops_file":                {file("filename-ops-a.txt", "prefix:[A] \n"), file("filename-ops-b.txt", "prefix:[B] \n")},
@@ -3178,34 +3181,22 @@ func pageRequests() []pageRequest {
 		{path: "/api/v1/settings/crawl-concurrency", keys: []string{"limit"}, replay: limitSetting("/api/v1/settings/crawl-concurrency")},
 		{path: "/api/v1/settings/global-download-concurrency", keys: []string{"limit"}, replay: limitSetting("/api/v1/settings/global-download-concurrency")},
 		{path: "/api/v1/settings/post-process-concurrency", keys: []string{"limit"}, replay: limitSetting("/api/v1/settings/post-process-concurrency")},
-		{path: "/api/v1/settings/compression-thresholds", keys: []string{"video", "audio", "min_saving", "min_vmaf", "min_avg_vmaf"}, replay: func(t *testing.T) {
+		{path: "/api/v1/settings/compression-thresholds", keys: []string{"video", "audio"}, replay: func(t *testing.T) {
 			path := "/api/v1/settings/compression-thresholds"
-			if w := sendForm(t, put, path, url.Values{"video": {"h264[1080p]:hc<3M,lc>7M"}, "audio": {"aac:lc>192k"}, "min_saving": {"25%"}, "min_vmaf": {"90.0"}, "min_avg_vmaf": {"93.50"}}); w.Code != http.StatusOK {
+			if w := sendForm(t, put, path, url.Values{"video": {"h264[1080p]:hc<3M,lc>7M"}, "audio": {"aac:lc>192k"}}); w.Code != http.StatusOK {
 				t.Fatalf("setting compression thresholds = %d %s", w.Code, w.Body.String())
 			}
-			defer sendForm(t, put, path, url.Values{"video": {""}, "audio": {""}, "min_saving": {""}, "min_vmaf": {""}, "min_avg_vmaf": {""}})
+			defer sendForm(t, put, path, url.Values{"video": {""}, "audio": {""}})
 			var got struct {
-				Video      []string `json:"video"`
-				Audio      []string `json:"audio"`
-				MinSaving  string   `json:"min_saving"`
-				MinVMAF    string   `json:"min_vmaf"`
-				MinAvgVMAF string   `json:"min_avg_vmaf"`
+				Video []string `json:"video"`
+				Audio []string `json:"audio"`
 			}
 			fetchJSON(t, path, &got)
-			if !slices.Equal(got.Video, []string{"h264[1080]:hc<3M,lc>7M"}) || !slices.Equal(got.Audio, []string{"aac:lc>192k"}) || got.MinSaving != "25" || got.MinVMAF != "90" || got.MinAvgVMAF != "93.5" {
-				t.Errorf("compression thresholds read back as %q and %q, minimum saving %q, minimum VMAF %q, minimum average VMAF %q", got.Video, got.Audio, got.MinSaving, got.MinVMAF, got.MinAvgVMAF)
-			}
-			if w := sendForm(t, put, path, url.Values{"min_vmaf": {"101"}}); w.Code != http.StatusBadRequest {
-				t.Errorf("minimum VMAF of 101 = %d %s, want %d", w.Code, w.Body.String(), http.StatusBadRequest)
-			}
-			if w := sendForm(t, put, path, url.Values{"min_avg_vmaf": {"101"}}); w.Code != http.StatusBadRequest {
-				t.Errorf("minimum average VMAF of 101 = %d %s, want %d", w.Code, w.Body.String(), http.StatusBadRequest)
+			if !slices.Equal(got.Video, []string{"h264[1080]:hc<3M,lc>7M"}) || !slices.Equal(got.Audio, []string{"aac:lc>192k"}) {
+				t.Errorf("compression thresholds read back as %q and %q", got.Video, got.Audio)
 			}
 			if w := sendForm(t, put, path, url.Values{"video": {"h264:hc<7M,lc>3M"}}); w.Code != http.StatusBadRequest {
 				t.Errorf("crossed thresholds = %d %s, want %d", w.Code, w.Body.String(), http.StatusBadRequest)
-			}
-			if w := sendForm(t, put, path, url.Values{"min_saving": {"100"}}); w.Code != http.StatusBadRequest {
-				t.Errorf("minimum saving of 100 = %d %s, want %d", w.Code, w.Body.String(), http.StatusBadRequest)
 			}
 		}},
 		{path: "/api/v1/settings/domain-limits", keys: []string{"hostname", "download", "crawl"}, replay: func(t *testing.T) {
@@ -6358,6 +6349,9 @@ func TestWebSettingsRefused(t *testing.T) {
 		{"metarr_transcode_audio_args", "copy:-b:a 128k"},
 		{"metarr_extra_ffmpeg_args", "-vf scale=1280:-2"},
 		{"metarr_transcode_audio_codecs", "bogus"},
+		{"metarr_transcode_min_saving", "100"},
+		{"metarr_transcode_min_vmaf", "101"},
+		{"metarr_transcode_min_avg_vmaf", "high"},
 		{"metarr_meta_ops", "nonsense"},
 		{"metarr_filename_ops", "nonsense"},
 		{"metarr_meta_ops_file", missing},

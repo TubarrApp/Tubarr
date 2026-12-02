@@ -115,13 +115,13 @@ func makeMetarrCommand(v *models.Video, cu *models.ChannelURL, c *models.Channel
 	addEach(metkeys.TranscodeVideoArgs, videoArgs)
 	addEach(metkeys.TranscodeAudioCodecs, audioCodecs)
 	addEach(metkeys.TranscodeAudioArgs, audioArgs)
+	add(metkeys.TranscodeMinSaving, cmp.Or(o.TranscodeMinSaving, m.TranscodeMinSaving))
+	add(metkeys.TranscodeMinVMAF, cmp.Or(o.TranscodeMinVMAF, m.TranscodeMinVMAF))
+	add(metkeys.TranscodeMinAvgVMAF, cmp.Or(o.TranscodeMinAvgVMAF, m.TranscodeMinAvgVMAF))
 
-	// The Settings page's compression thresholds, minimum saving and minimum VMAFs apply to every video.
+	// The Settings page's compression thresholds apply to every video.
 	addEach(metkeys.VideoCompressionThresholds, viper.GetStringSlice(keys.VideoCompressionThresholds))
 	addEach(metkeys.AudioCompressionThresholds, viper.GetStringSlice(keys.AudioCompressionThresholds))
-	add(metkeys.TranscodeMinSaving, viper.GetString(keys.TranscodeMinSaving))
-	add(metkeys.TranscodeMinVMAF, viper.GetString(keys.TranscodeMinVMAF))
-	add(metkeys.TranscodeMinAvgVMAF, viper.GetString(keys.TranscodeMinAvgVMAF))
 
 	// Other.
 	// (Send Tubarr's current debug level to Metarr, so it can log more verbosely if needed).

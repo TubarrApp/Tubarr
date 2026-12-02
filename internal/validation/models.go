@@ -266,5 +266,16 @@ func ValidateMetarrArgsModel(m *models.MetarrArgs, checkPaths bool) error {
 		}
 	}
 
+	// Checks of codec lines ending in '?'
+	if m.TranscodeMinSaving, err = sharedvalidation.ValidateTranscodeMinSaving(m.TranscodeMinSaving); err != nil {
+		return fmt.Errorf("invalid minimum saving in Metarr settings: %w", err)
+	}
+	if m.TranscodeMinVMAF, err = sharedvalidation.ValidateTranscodeMinVMAF(m.TranscodeMinVMAF); err != nil {
+		return fmt.Errorf("invalid minimum VMAF in Metarr settings: %w", err)
+	}
+	if m.TranscodeMinAvgVMAF, err = sharedvalidation.ValidateTranscodeMinVMAF(m.TranscodeMinAvgVMAF); err != nil {
+		return fmt.Errorf("invalid minimum average VMAF in Metarr settings: %w", err)
+	}
+
 	return nil
 }

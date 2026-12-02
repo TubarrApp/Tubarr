@@ -270,6 +270,18 @@ starts, or download-as-cancel if Download As closes without starting. -->
             <label class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Extra FFmpeg Args</label>
             <input type="text" x-model="form.metarr.metarr_extra_ffmpeg_args" placeholder="None" class="w-full h-8 rounded border px-2 text-xs font-mono dark:bg-gray-900 dark:border-gray-700 dark:text-white/90" />
           </div>
+          <div>
+            <label class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Minimum Saving (%)</label>
+            <input type="number" min="0" max="99" x-model="form.metarr.metarr_transcode_min_saving" :placeholder="defaultLabel('metarr_transcode_min_saving')" class="w-full h-8 rounded border px-2 text-xs dark:bg-gray-900 dark:border-gray-700 dark:text-white/90" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Minimum VMAF</label>
+            <input type="number" min="0" max="100" step="any" x-model="form.metarr.metarr_transcode_min_vmaf" :placeholder="defaultLabel('metarr_transcode_min_vmaf')" class="w-full h-8 rounded border px-2 text-xs dark:bg-gray-900 dark:border-gray-700 dark:text-white/90" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Minimum Average VMAF</label>
+            <input type="number" min="0" max="100" step="any" x-model="form.metarr.metarr_transcode_min_avg_vmaf" :placeholder="defaultLabel('metarr_transcode_min_avg_vmaf')" class="w-full h-8 rounded border px-2 text-xs dark:bg-gray-900 dark:border-gray-700 dark:text-white/90" />
+          </div>
           <h4 class="col-span-full mt-2 text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wide">Resource Usage</h4>
           <div>
             <label class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Max CPU Usage (%)</label>
@@ -340,7 +352,7 @@ starts, or download-as-cancel if Download As closes without starting. -->
       metarrKeys: [
         'metarr_purge_metafile', 'metarr_purge_original_video', 'metarr_write_nfo', 'metarr_output_ext', 'metarr_rename_style', 'metarr_max_cpu_usage', 'metarr_min_free_mem',
         'metarr_gpu', 'metarr_transcode_gpu_node', 'metarr_transcode_video_args', 'metarr_transcode_audio_args', 'metarr_transcode_video_transcode_codecs',
-        'metarr_transcode_audio_codecs', 'metarr_extra_ffmpeg_args'
+        'metarr_transcode_audio_codecs', 'metarr_extra_ffmpeg_args', 'metarr_transcode_min_saving', 'metarr_transcode_min_vmaf', 'metarr_transcode_min_avg_vmaf'
       ],
       // Filled with the channel URL's, and replacing them, as the op boxes do.
       metarrBoxes: ['metarr_transcode_video_args', 'metarr_transcode_audio_args', 'metarr_transcode_video_transcode_codecs', 'metarr_transcode_audio_codecs', 'metarr_extra_ffmpeg_args'],

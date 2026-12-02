@@ -1311,6 +1311,9 @@ func fullMetarrArgs() *models.MetarrArgs {
 		TranscodeVideoArgs:      []string{"hevc:-crf 23"},
 		TranscodeAudioArgs:      []string{"aac:-b:a 128k"},
 		ExtraFFmpegArgs:         "-x",
+		TranscodeMinSaving:      "30",
+		TranscodeMinVMAF:        "90",
+		TranscodeMinAvgVMAF:     "94",
 
 		MetaOpsReplaceInherited:             true,
 		FilteredMetaOpsReplaceInherited:     true,
@@ -1417,8 +1420,8 @@ func TestMergeMetarrArgsInheritsAll(t *testing.T) {
 	}
 }
 
-// TestMergeMetarrArgsKeepsOwn tests a channel URL keeps the Metarr args it sets itself, leaving its op lists to
-// stackLists.
+// TestMergeMetarrArgsKeepsOwn tests a channel URL keeps the Metarr args it sets itself, a 0 minimum VMAF among them,
+// leaving its op lists to stackLists.
 func TestMergeMetarrArgsKeepsOwn(t *testing.T) {
 	ownOp := models.MetaOps{Field: "title", OpType: "prefix", OpValue: "[B] "}
 	ownFilenameOp := models.FilenameOps{OpType: "suffix", OpValue: " [B]"}
@@ -1426,11 +1429,11 @@ func TestMergeMetarrArgsKeepsOwn(t *testing.T) {
 		MetaOps: []models.MetaOps{{Field: "genre", OpType: "set", OpValue: "Dogs"}}}
 	ownCodecs := []string{"hevc"}
 	child := &models.MetarrArgs{OutputDir: "/own", MaxCPU: 25, MetaOps: []models.MetaOps{ownOp}, FilenameOps: []models.FilenameOps{ownFilenameOp},
-		FilteredMetaOps: []models.FilteredMetaOps{ownFiltered}, TranscodeVideoCodecs: ownCodecs}
+		FilteredMetaOps: []models.FilteredMetaOps{ownFiltered}, TranscodeVideoCodecs: ownCodecs, TranscodeMinVMAF: "0"}
 	mergeMetarrArgs(child, fullMetarrArgs())
 
 	want := withoutReplaceTicks(fullMetarrArgs())
-	want.OutputDir, want.MaxCPU, want.TranscodeVideoCodecs = "/own", 25, ownCodecs
+	want.OutputDir, want.MaxCPU, want.TranscodeVideoCodecs, want.TranscodeMinVMAF = "/own", 25, ownCodecs, "0"
 	want.MetaOps = []models.MetaOps{ownOp}
 	want.FilenameOps = []models.FilenameOps{ownFilenameOp}
 	want.FilteredMetaOps = []models.FilteredMetaOps{ownFiltered}

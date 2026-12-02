@@ -281,10 +281,6 @@
                 <br>
                 <br>
                 Your custom entries will override the built-in defaults.
-                <br>
-                <br>
-                Minimum Saving sets how much space (in percentage) a codec line ending in <code>?</code> must save. Minimum VMAF sets
-                the quality score each of its video samples must reach, and Minimum Average VMAF the score they must reach on average.
               </p>
               <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -315,62 +311,6 @@
                 ></textarea>
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   One codec per line. Example: <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">aac:hc&lt;96k,lc&gt;192k</code>
-                </p>
-              </div>
-              <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Minimum Saving
-                  <a href="help.html#if-smaller" target="_blank" title="How it works" class="ml-2 text-brand-500 hover:underline">?</a>
-                </label>
-                <div class="flex items-center gap-2">
-                  <input
-                    type="number"
-                    x-model="minSaving"
-                    min="0"
-                    max="99"
-                    placeholder="Leave empty for 20%"
-                    class="w-full h-11 rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                  />
-                  <span class="text-sm text-gray-500 dark:text-gray-400">%</span>
-                </div>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  How much smaller samples must come out for a Transcode Codecs line ending in <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">?</code> to convert.
-                </p>
-              </div>
-              <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Minimum VMAF
-                  <a href="help.html#if-smaller" target="_blank" title="How it works" class="ml-2 text-brand-500 hover:underline">?</a>
-                </label>
-                <input
-                  type="number"
-                  x-model="minVMAF"
-                  min="0"
-                  max="100"
-                  step="any"
-                  placeholder="Leave empty for no check on each sample"
-                  class="w-full h-11 rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                />
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  The quality score, out of 100, every video sample must reach for a Transcode Codecs line ending in <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">?</code> to convert.
-                </p>
-              </div>
-              <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Minimum Average VMAF
-                  <a href="help.html#if-smaller" target="_blank" title="How it works" class="ml-2 text-brand-500 hover:underline">?</a>
-                </label>
-                <input
-                  type="number"
-                  x-model="minAvgVMAF"
-                  min="0"
-                  max="100"
-                  step="any"
-                  placeholder="Leave empty for no check on the average"
-                  class="w-full h-11 rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
-                />
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  The quality score, out of 100, the video samples must reach on average for a Transcode Codecs line ending in <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">?</code> to convert.
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-3">
@@ -638,9 +578,6 @@
           // Compression thresholds
           videoThresholds: '',
           audioThresholds: '',
-          minSaving: '',
-          minVMAF: '',
-          minAvgVMAF: '',
           thresholdsSaved: false,
           thresholdsError: '',
 
@@ -775,9 +712,6 @@
               const data = await response.json();
               this.videoThresholds = (data.video ?? []).join('\n');
               this.audioThresholds = (data.audio ?? []).join('\n');
-              this.minSaving = data.min_saving ?? '';
-              this.minVMAF = data.min_vmaf ?? '';
-              this.minAvgVMAF = data.min_avg_vmaf ?? '';
             } catch (err) {
               console.error('Error loading compression thresholds:', err);
             }
@@ -790,7 +724,7 @@
               const response = await fetch('/api/v1/settings/compression-thresholds', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: new URLSearchParams({ video: this.videoThresholds, audio: this.audioThresholds, min_saving: String(this.minSaving ?? ''), min_vmaf: String(this.minVMAF ?? ''), min_avg_vmaf: String(this.minAvgVMAF ?? '') })
+                body: new URLSearchParams({ video: this.videoThresholds, audio: this.audioThresholds })
               });
               if (!response.ok) {
                 this.thresholdsError = await response.text() || 'Failed to update compression thresholds';
@@ -799,9 +733,6 @@
               const data = await response.json();
               this.videoThresholds = (data.video ?? []).join('\n');
               this.audioThresholds = (data.audio ?? []).join('\n');
-              this.minSaving = data.min_saving ?? '';
-              this.minVMAF = data.min_vmaf ?? '';
-              this.minAvgVMAF = data.min_avg_vmaf ?? '';
               this.thresholdsSaved = true;
               setTimeout(() => { this.thresholdsSaved = false; }, 2000);
             } catch (err) {

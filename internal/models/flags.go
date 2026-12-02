@@ -76,6 +76,9 @@ type ChannelFlagValues struct {
 	TranscodeAudioArgs  []string
 	TranscodeVideoCodec []string
 	TranscodeAudioCodec []string
+	TranscodeMinSaving  string
+	TranscodeMinVMAF    string
+	TranscodeMinAvgVMAF string
 
 	// Extra arguments
 	ExtraYTDLPVideoArgs string
