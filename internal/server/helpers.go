@@ -24,6 +24,7 @@ import (
 	"tubarr/internal/queue"
 	"tubarr/internal/validation"
 
+	"github.com/TubarrApp/gocommon/sharedconsts"
 	"github.com/TubarrApp/gocommon/sharedtemplates"
 	"github.com/TubarrApp/gocommon/sharedvalidation"
 
@@ -1071,15 +1072,14 @@ func channelURLDefaults(cs contracts.ChannelStore, c *models.Channel, channelURL
 	return cu, defaults, nil
 }
 
-// checkOverridesFit returns an error if Download As options, with blank ones using the channel URL's as Metarr gets
-// them, can't work together.
+// checkOverridesFit returns an error if Download As options, over the channel URL's as Metarr gets them, can't work
+// together.
 func checkOverridesFit(cu *models.ChannelURL, o *models.VideoOverrides) error {
-	m := o.MetarrArgs
-	if u := cu.ChanURLMetarrArgs; u != nil {
-		m.OutputExt = cmp.Or(m.OutputExt, u.OutputExt)
-		m.TranscodeGPU = cmp.Or(m.TranscodeGPU, u.TranscodeGPU)
-		m.TranscodeGPUNode = cmp.Or(m.TranscodeGPUNode, u.TranscodeGPUNode)
+	var m models.MetarrArgs
+	if cu.ChanURLMetarrArgs != nil {
+		m = *cu.ChanURLMetarrArgs
 	}
+	m = models.MetarrArgsWithOverrides(m, o)
 	if err := validation.ValidateMetarrArgsCombination(&m); err != nil {
 		return fmt.Errorf("invalid post-processing options: %w", err)
 	}
@@ -1089,11 +1089,101 @@ func checkOverridesFit(cu *models.ChannelURL, o *models.VideoOverrides) error {
 	return nil
 }
 
-// matchesChannelURL reports whether Download As options give the video nothing its channel URL doesn't already, so they
-// aren't overrides. Blank options use the channel URL's, and the op and transcode boxes replace its, given as defaults.
-func matchesChannelURL(cu *models.ChannelURL, defaults models.OverrideLines, o *models.VideoOverrides) bool {
+// keepChangedOptions leaves in o only the yt-dlp options and Metarr args that differ from the channel URL's, so the
+// rest keep following it, and records the ones cleared where the channel URL has them. It reports whether any differ.
+func keepChangedOptions(cu *models.ChannelURL, o *models.VideoOverrides) bool {
 	s, m := cu.ChanURLSettings, cu.ChanURLMetarrArgs
 	if s == nil || m == nil {
+		return true
+	}
+	o.Cleared = nil
+
+	// Choices are compared by what they do, a blank one meaning the program's default.
+	purgesOriginal := m.PurgeOriginalVideo == nil || *m.PurgeOriginalVideo
+	writesNFO := m.WriteNFO != nil && *m.WriteNFO
+	changed := []bool{
+		keepChangedChoice(&o.YtdlpOutputExt, s.YtdlpOutputExt, sharedconsts.ExtSame),
+		keepChangedChoice(&o.OutputExt, m.OutputExt, sharedconsts.ExtSame),
+		keepChangedChoice(&o.RenameStyle, m.RenameStyle, sharedconsts.RenameSkip),
+		keepChangedChoice(&o.MetaPurge, m.MetaPurge, sharedconsts.MetaPurgeKeep),
+		keepChangedChoice(&o.TranscodeGPU, m.TranscodeGPU, sharedconsts.AccelTypeNone),
+		keepChangedBool(&o.PurgeOriginalVideo, purgesOriginal, true),
+		keepChangedBool(&o.WriteNFO, writesNFO, false),
+		keepChanged(o, jsonkeys.SettingsMaxFilesize, &o.MaxFilesize, s.MaxFilesize),
+		keepChanged(o, jsonkeys.SettingsMaxResolution, &o.MaxResolution, s.MaxResolution),
+		keepChanged(o, jsonkeys.SettingsExtraYtdlpVideoArgs, &o.ExtraYTDLPVideoArgs, s.ExtraYTDLPVideoArgs),
+		keepChangedList(o, jsonkeys.SettingsYTDLPPreferredVideoCodecs, &o.YTDLPPreferredVideoCodecs, s.YTDLPPreferredVideoCodecs),
+		keepChangedList(o, jsonkeys.SettingsYTDLPPreferredAudioCodecs, &o.YTDLPPreferredAudioCodecs, s.YTDLPPreferredAudioCodecs),
+		keepChanged(o, jsonkeys.MetarrGPUNode, &o.TranscodeGPUNode, m.TranscodeGPUNode),
+		keepChangedList(o, jsonkeys.MetarrVideoCodecs, &o.TranscodeVideoCodecs, m.TranscodeVideoCodecs),
+		keepChangedList(o, jsonkeys.MetarrAudioCodecs, &o.TranscodeAudioCodecs, m.TranscodeAudioCodecs),
+		keepChangedList(o, jsonkeys.MetarrTranscodeVideoArgs, &o.TranscodeVideoArgs, m.TranscodeVideoArgs),
+		keepChangedList(o, jsonkeys.MetarrTranscodeAudioArgs, &o.TranscodeAudioArgs, m.TranscodeAudioArgs),
+		keepChanged(o, jsonkeys.MetarrExtraFFmpegArgs, &o.ExtraFFmpegArgs, m.ExtraFFmpegArgs),
+		keepChanged(o, jsonkeys.MetarrTranscodeMinSaving, &o.TranscodeMinSaving, m.TranscodeMinSaving),
+		keepChanged(o, jsonkeys.MetarrTranscodeMinVMAF, &o.TranscodeMinVMAF, m.TranscodeMinVMAF),
+		keepChanged(o, jsonkeys.MetarrTranscodeMinAvgVMAF, &o.TranscodeMinAvgVMAF, m.TranscodeMinAvgVMAF),
+		keepChanged(o, jsonkeys.MetarrMaxCPU, &o.MaxCPU, m.MaxCPU),
+		keepChanged(o, jsonkeys.MetarrMinFreeMem, &o.MinFreeMem, m.MinFreeMem),
+	}
+	return slices.Contains(changed, true)
+}
+
+// keepChanged blanks a Download As option that matches the channel URL's, recording it as cleared if it's blank where
+// the channel URL's isn't. It reports whether the option differs.
+func keepChanged[T comparable](o *models.VideoOverrides, key string, value *T, channel T) bool {
+	var none T
+	switch *value {
+	case channel:
+		*value = none
+		return false
+	case none:
+		o.Cleared = append(o.Cleared, key)
+	}
+	return true
+}
+
+// keepChangedList is keepChanged for a list.
+func keepChangedList(o *models.VideoOverrides, key string, value *[]string, channel []string) bool {
+	switch {
+	case slices.Equal(*value, channel):
+		*value = nil
+		return false
+	case len(*value) == 0:
+		o.Cleared = append(o.Cleared, key)
+	}
+	return true
+}
+
+// keepChangedChoice blanks a Download As choice with the same effect as the channel URL's, def being what blank means.
+func keepChangedChoice(value *string, channel, def string) bool {
+	*value = cmp.Or(*value, def)
+	if *value == cmp.Or(channel, def) {
+		*value = ""
+		return false
+	}
+	return true
+}
+
+// keepChangedBool blanks a Download As yes or no with the same effect as the channel URL's, def being what blank means.
+func keepChangedBool(value **bool, channel, def bool) bool {
+	v := def
+	if b := *value; b != nil {
+		v = *b
+	}
+	if v == channel {
+		*value = nil
+		return false
+	}
+	*value = &v
+	return true
+}
+
+// matchesChannelURL reports whether Download As's filename, thumbnail, directories and ops give the video nothing its
+// channel URL doesn't already, the op boxes being given as defaults. Its other options are left to keepChangedOptions.
+func matchesChannelURL(cu *models.ChannelURL, defaults models.OverrideLines, o *models.VideoOverrides) bool {
+	s := cu.ChanURLSettings
+	if s == nil {
 		return false
 	}
 
@@ -1109,34 +1199,8 @@ func matchesChannelURL(cu *models.ChannelURL, defaults models.OverrideLines, o *
 		return false
 	}
 
-	// Every other option blank or the channel URL's, merged as yt-dlp and Metarr get them.
-	writesNFO := m.WriteNFO != nil && *m.WriteNFO
-	purgesOriginal := m.PurgeOriginalVideo == nil || *m.PurgeOriginalVideo
-	return cmp.Or(o.VideoDir, s.VideoDir) == s.VideoDir &&
-		cmp.Or(o.JSONDir, s.JSONDir) == s.JSONDir &&
-		cmp.Or(o.YtdlpOutputExt, s.YtdlpOutputExt) == s.YtdlpOutputExt &&
-		cmp.Or(o.MaxFilesize, s.MaxFilesize) == s.MaxFilesize &&
-		cmp.Or(o.MaxResolution, s.MaxResolution) == s.MaxResolution &&
-		cmp.Or(o.ExtraYTDLPVideoArgs, s.ExtraYTDLPVideoArgs) == s.ExtraYTDLPVideoArgs &&
-		(len(o.YTDLPPreferredVideoCodecs) == 0 || slices.Equal(o.YTDLPPreferredVideoCodecs, s.YTDLPPreferredVideoCodecs)) &&
-		(len(o.YTDLPPreferredAudioCodecs) == 0 || slices.Equal(o.YTDLPPreferredAudioCodecs, s.YTDLPPreferredAudioCodecs)) &&
-		cmp.Or(o.OutputExt, m.OutputExt) == m.OutputExt &&
-		cmp.Or(o.RenameStyle, m.RenameStyle) == m.RenameStyle &&
-		cmp.Or(o.MetaPurge, m.MetaPurge) == m.MetaPurge &&
-		(o.WriteNFO == nil || *o.WriteNFO == writesNFO) &&
-		(o.PurgeOriginalVideo == nil || *o.PurgeOriginalVideo == purgesOriginal) &&
-		cmp.Or(o.MaxCPU, m.MaxCPU) == m.MaxCPU &&
-		cmp.Or(o.MinFreeMem, m.MinFreeMem) == m.MinFreeMem &&
-		cmp.Or(o.TranscodeGPU, m.TranscodeGPU) == m.TranscodeGPU &&
-		cmp.Or(o.TranscodeGPUNode, m.TranscodeGPUNode) == m.TranscodeGPUNode &&
-		cmp.Or(o.TranscodeMinSaving, m.TranscodeMinSaving) == m.TranscodeMinSaving &&
-		cmp.Or(o.TranscodeMinVMAF, m.TranscodeMinVMAF) == m.TranscodeMinVMAF &&
-		cmp.Or(o.TranscodeMinAvgVMAF, m.TranscodeMinAvgVMAF) == m.TranscodeMinAvgVMAF &&
-		o.ExtraFFmpegArgs == m.ExtraFFmpegArgs &&
-		slices.Equal(o.TranscodeVideoCodecs, m.TranscodeVideoCodecs) &&
-		slices.Equal(o.TranscodeAudioCodecs, m.TranscodeAudioCodecs) &&
-		slices.Equal(o.TranscodeVideoArgs, m.TranscodeVideoArgs) &&
-		slices.Equal(o.TranscodeAudioArgs, m.TranscodeAudioArgs)
+	// Its directories blank or the channel URL's.
+	return cmp.Or(o.VideoDir, s.VideoDir) == s.VideoDir && cmp.Or(o.JSONDir, s.JSONDir) == s.JSONDir
 }
 
 // splitNonEmptyLines splits a string by newlines and filters out empty lines.

@@ -5259,7 +5259,7 @@ func TestParseOverrideLinesTurnOffOptions(t *testing.T) {
 }
 
 // TestCheckOverridesFit tests that Download As options are checked together with the channel URL's they leave blank, and
-// that its transcode boxes replace the channel URL's.
+// without the ones cleared.
 func TestCheckOverridesFit(t *testing.T) {
 	c := &models.Channel{URLModels: []*models.ChannelURL{
 		{ID: 1, ChanURLMetarrArgs: &models.MetarrArgs{TranscodeVideoCodecs: []string{"h264"}}},
@@ -5275,7 +5275,7 @@ func TestCheckOverridesFit(t *testing.T) {
 		fits  bool
 	}{
 		{"webm over the URL's h264", 1, models.MetarrArgs{OutputExt: "webm", TranscodeVideoCodecs: []string{"h264"}}, false},
-		{"webm with the URL's h264 removed", 1, models.MetarrArgs{OutputExt: "webm"}, true},
+		{"webm with the URL's h264 left blank", 1, models.MetarrArgs{OutputExt: "webm"}, false},
 		{"webm replacing the URL's h264 with vp9", 1, models.MetarrArgs{OutputExt: "webm", TranscodeVideoCodecs: []string{"vp9"}}, true},
 		{"h264 under the URL's webm", 2, models.MetarrArgs{TranscodeVideoCodecs: []string{"h264"}}, false},
 		{"mp4 replacing the URL's webm", 2, models.MetarrArgs{OutputExt: "mp4", TranscodeVideoCodecs: []string{"h264"}}, true},
@@ -5284,9 +5284,7 @@ func TestCheckOverridesFit(t *testing.T) {
 		{"an NVENC preset with no GPU", 1, models.MetarrArgs{TranscodeVideoArgs: []string{"av1:-preset p5"}}, false},
 		{"an NVENC preset under the URL's GPU", 5, models.MetarrArgs{TranscodeVideoArgs: []string{"av1:-preset p5"}}, true},
 		{"the URL's NVENC preset with the GPU turned off", 5, models.MetarrArgs{TranscodeGPU: "none", TranscodeVideoArgs: []string{"av1:-preset p5"}}, false},
-		{"the URL's NVENC preset removed with the GPU turned off", 5, models.MetarrArgs{TranscodeGPU: "none"}, true},
 		{"copied audio with the URL's audio encoder args", 4, models.MetarrArgs{TranscodeAudioCodecs: []string{"copy"}, TranscodeAudioArgs: []string{"aac:-af volume=0.5"}}, false},
-		{"copied audio with the URL's audio encoder args removed", 4, models.MetarrArgs{TranscodeAudioCodecs: []string{"copy"}}, true},
 		{"an audio filter in audio encoder args", 4, models.MetarrArgs{TranscodeAudioCodecs: []string{"ac3"}, TranscodeAudioArgs: []string{"ac3:-af volume=0.5"}}, true},
 		{"an audio filter in extra args", 4, models.MetarrArgs{TranscodeAudioCodecs: []string{"ac3"}, ExtraFFmpegArgs: "-af volume=0.5"}, false},
 	}
@@ -5296,10 +5294,27 @@ func TestCheckOverridesFit(t *testing.T) {
 			t.Errorf("%s: got error %v, want fits %t", tt.name, err, tt.fits)
 		}
 	}
+
+	// Clearing the URL's option leaves it out.
+	for _, tt := range []struct {
+		name    string
+		urlID   int64
+		o       models.MetarrArgs
+		cleared string
+	}{
+		{"webm with the URL's h264 cleared", 1, models.MetarrArgs{OutputExt: "webm"}, jsonkeys.MetarrVideoCodecs},
+		{"the URL's NVENC preset cleared with the GPU turned off", 5, models.MetarrArgs{TranscodeGPU: "none"}, jsonkeys.MetarrTranscodeVideoArgs},
+		{"copied audio with the URL's audio encoder args cleared", 4, models.MetarrArgs{TranscodeAudioCodecs: []string{"copy"}}, jsonkeys.MetarrTranscodeAudioArgs},
+	} {
+		o := &models.VideoOverrides{MetarrArgs: tt.o, Cleared: []string{tt.cleared}}
+		if err := checkOverridesFit(c.URLByID(tt.urlID), o); err != nil {
+			t.Errorf("%s: got error %v, want it to fit", tt.name, err)
+		}
+	}
 }
 
-// TestMatchesChannelURL tests that Download As options are only overrides where they differ from the channel URL's, so
-// the dialog's defaults sent back unchanged aren't kept.
+// TestMatchesChannelURL tests that a Download As filename, thumbnail, directories and ops are only overrides where they
+// differ from the channel URL's, so the dialog's defaults sent back unchanged aren't kept.
 func TestMatchesChannelURL(t *testing.T) {
 	metaOps, err := parsing.ParseMetaOps([]string{"title:prefix:[Cats] "})
 	if err != nil {
@@ -5356,17 +5371,12 @@ func TestMatchesChannelURL(t *testing.T) {
 		o       models.VideoOverrides
 		matches bool
 	}{
-		{"the channel URL's values typed in", models.VideoOverrides{VideoDir: "/videos", YtdlpOutputExt: "mkv", MetarrArgs: models.MetarrArgs{OutputExt: "mp4"}}, true},
+		{"the channel URL's video directory typed in", models.VideoOverrides{VideoDir: "/videos"}, true},
 		{"a filename", models.VideoOverrides{Filename: "Chosen"}, false},
 		{"a stripped thumbnail", models.VideoOverrides{StripThumbnail: true}, false},
 		{"another video directory", models.VideoOverrides{VideoDir: "/elsewhere"}, false},
-		{"preferred video codecs", models.VideoOverrides{YTDLPPreferredVideoCodecs: []string{"av1"}}, false},
-		{"another output extension", models.VideoOverrides{MetarrArgs: models.MetarrArgs{OutputExt: "mkv"}}, false},
-		{"video encoder args", models.VideoOverrides{MetarrArgs: models.MetarrArgs{TranscodeVideoArgs: []string{"av1:-crf 35"}}}, false},
-		{"audio encoder args", models.VideoOverrides{MetarrArgs: models.MetarrArgs{TranscodeAudioArgs: []string{"aac:-b:a 128k"}}}, false},
 		{"the channel URL's output directory, which beats move ops", models.VideoOverrides{MetarrArgs: models.MetarrArgs{OutputDir: "/out"}}, false},
 	}
-	yes, no := true, false
 	for _, tt := range tests {
 		o := tt.o
 		o.MetaOps = sent.MetaOps
@@ -5377,55 +5387,6 @@ func TestMatchesChannelURL(t *testing.T) {
 			t.Errorf("%s: got match %t, want %t", tt.name, got, tt.matches)
 		}
 	}
-
-	// A Write NFO Files choice is an override only if it differs from what the channel URL does, unset meaning No.
-	for _, tt := range []struct {
-		name     string
-		url, got *bool
-		matches  bool
-	}{
-		{"unset on both", nil, nil, true},
-		{"Yes over unset", nil, &yes, false},
-		{"No over unset", nil, &no, true},
-		{"unset over Yes", &yes, nil, true},
-		{"Yes over Yes", &yes, &yes, true},
-		{"No over Yes", &yes, &no, false},
-		{"Yes over No", &no, &yes, false},
-		{"No over No", &no, &no, true},
-	} {
-		cu.ChanURLMetarrArgs.WriteNFO = tt.url
-		o := *sent
-		o.WriteNFO = tt.got
-		if got := matchesChannelURL(cu, defaults, &o); got != tt.matches {
-			t.Errorf("Write NFO Files, %s: got match %t, want %t", tt.name, got, tt.matches)
-		}
-	}
-	cu.ChanURLMetarrArgs.WriteNFO = nil
-
-	// A Keep Original Video Files choice is an override only if it differs from what the channel URL does, unset meaning
-	// the original is deleted.
-	for _, tt := range []struct {
-		name     string
-		url, got *bool
-		matches  bool
-	}{
-		{"unset on both", nil, nil, true},
-		{"kept over unset", nil, &no, false},
-		{"deleted over unset", nil, &yes, true},
-		{"unset over kept", &no, nil, true},
-		{"kept over kept", &no, &no, true},
-		{"deleted over kept", &no, &yes, false},
-		{"kept over deleted", &yes, &no, false},
-		{"deleted over deleted", &yes, &yes, true},
-	} {
-		cu.ChanURLMetarrArgs.PurgeOriginalVideo = tt.url
-		o := *sent
-		o.PurgeOriginalVideo = tt.got
-		if got := matchesChannelURL(cu, defaults, &o); got != tt.matches {
-			t.Errorf("Keep Original Video Files, %s: got match %t, want %t", tt.name, got, tt.matches)
-		}
-	}
-	cu.ChanURLMetarrArgs.PurgeOriginalVideo = nil
 
 	// The op boxes replace the channel URL's ops, so emptying or adding to them makes overrides.
 	moreOps, err := parsing.ParseMetaOps([]string{"title:prefix:[Cats] ", "album:set:Pets"})
@@ -5440,43 +5401,116 @@ func TestMatchesChannelURL(t *testing.T) {
 		}
 	}
 
-	// The transcode boxes replace the channel URL's too, so they only match when sent back as loaded.
+}
+
+// TestKeepChangedOptions tests that Download As keeps only the options that differ from what the channel URL's do,
+// recording the ones cleared where the channel URL has them, so its options sent back unchanged aren't kept.
+func TestKeepChangedOptions(t *testing.T) {
+	yes, no := true, false
 	videoCodecs := []string{"h264:av1"}
 	audioCodecs := []string{"aac"}
 	videoArgs := []string{"av1:-pix_fmt yuv420p10le"}
 	audioArgs := []string{"aac:-b:a 128k"}
 	extraArgs := "-map_metadata 0"
-	cu.ChanURLMetarrArgs.TranscodeVideoCodecs = videoCodecs
-	cu.ChanURLMetarrArgs.TranscodeAudioCodecs = audioCodecs
-	cu.ChanURLMetarrArgs.TranscodeVideoArgs = videoArgs
-	cu.ChanURLMetarrArgs.TranscodeAudioArgs = audioArgs
-	cu.ChanURLMetarrArgs.ExtraFFmpegArgs = extraArgs
+	cu := &models.ChannelURL{
+		ChanURLSettings: &models.Settings{YtdlpOutputExt: "mkv", MaxResolution: "1080"},
+		ChanURLMetarrArgs: &models.MetarrArgs{
+			OutputExt: "mp4", TranscodeVideoCodecs: videoCodecs, TranscodeAudioCodecs: audioCodecs, TranscodeVideoArgs: videoArgs,
+			TranscodeAudioArgs: audioArgs, ExtraFFmpegArgs: extraArgs, TranscodeMinVMAF: "94", MaxCPU: 50,
+		},
+	}
+
+	// sent returns the options as the dialog sends them unchanged: the channel URL's, with blank choices as the choice
+	// they make.
+	sent := func() *models.VideoOverrides {
+		return &models.VideoOverrides{
+			YtdlpOutputExt: "mkv",
+			MaxResolution:  "1080",
+			MetarrArgs: models.MetarrArgs{
+				OutputExt: "mp4", RenameStyle: "skip", MetaPurge: "keep", TranscodeGPU: "none", PurgeOriginalVideo: &yes, WriteNFO: &no,
+				TranscodeVideoCodecs: videoCodecs, TranscodeAudioCodecs: audioCodecs, TranscodeVideoArgs: videoArgs,
+				TranscodeAudioArgs: audioArgs, ExtraFFmpegArgs: extraArgs, TranscodeMinVMAF: "94", MaxCPU: 50,
+			},
+		}
+	}
+	o := sent()
+	if keepChangedOptions(cu, o) || !reflect.DeepEqual(*o, models.VideoOverrides{}) {
+		t.Errorf("options sent back unchanged: kept %+v, want none", *o)
+	}
+
+	// Changed options are kept, and cleared ones the channel URL has are recorded.
+	o = sent()
+	o.MaxResolution = "720"
+	o.OutputExt = "same"
+	o.TranscodeVideoArgs = []string{"av1:-crf 40"}
+	o.TranscodeAudioCodecs = nil
+	o.TranscodeMinVMAF = ""
+	o.MaxCPU = 0
+	o.MaxFilesize = "" // The channel URL has none to clear.
+	want := models.VideoOverrides{
+		MaxResolution: "720",
+		MetarrArgs:    models.MetarrArgs{OutputExt: "same", TranscodeVideoArgs: []string{"av1:-crf 40"}},
+		Cleared:       []string{jsonkeys.MetarrAudioCodecs, jsonkeys.MetarrTranscodeMinVMAF, jsonkeys.MetarrMaxCPU},
+	}
+	if !keepChangedOptions(cu, o) || !reflect.DeepEqual(*o, want) {
+		t.Errorf("changed options: kept %+v, want %+v", *o, want)
+	}
+
+	// Laid over the channel URL's, they give what was sent.
+	m := models.MetarrArgsWithOverrides(*cu.ChanURLMetarrArgs, o)
+	if m.OutputExt != "same" || !slices.Equal(m.TranscodeVideoArgs, []string{"av1:-crf 40"}) || m.TranscodeAudioCodecs != nil ||
+		m.TranscodeMinVMAF != "" || m.MaxCPU != 0 || !slices.Equal(m.TranscodeVideoCodecs, videoCodecs) || m.ExtraFFmpegArgs != extraArgs {
+		t.Errorf("Metarr args with the kept options: got %+v", m)
+	}
+	if s := models.SettingsWithOverrides(*cu.ChanURLSettings, o); s.MaxResolution != "720" || s.YtdlpOutputExt != "mkv" {
+		t.Errorf("settings with the kept options: got %+v", s)
+	}
+
+	// A Write NFO Files choice is kept only if it differs from what the channel URL does, unset meaning No.
 	for _, tt := range []struct {
-		name      string
-		video     []string
-		audio     []string
-		videoArgs []string
-		audioArgs []string
-		extra     string
-		matches   bool
+		name     string
+		url, got *bool
+		kept     bool
 	}{
-		{"sent back as loaded", videoCodecs, audioCodecs, videoArgs, audioArgs, extraArgs, true},
-		{"video codecs emptied", nil, audioCodecs, videoArgs, audioArgs, extraArgs, false},
-		{"audio codecs emptied", videoCodecs, nil, videoArgs, audioArgs, extraArgs, false},
-		{"video encoder args emptied", videoCodecs, audioCodecs, nil, audioArgs, extraArgs, false},
-		{"audio encoder args emptied", videoCodecs, audioCodecs, videoArgs, nil, extraArgs, false},
-		{"extra args emptied", videoCodecs, audioCodecs, videoArgs, audioArgs, "", false},
-		{"video encoder args edited", videoCodecs, audioCodecs, []string{"av1:-crf 40"}, audioArgs, extraArgs, false},
-		{"audio encoder args edited", videoCodecs, audioCodecs, videoArgs, []string{"aac:-b:a 96k"}, extraArgs, false},
+		{"unset on both", nil, nil, false},
+		{"Yes over unset", nil, &yes, true},
+		{"No over unset", nil, &no, false},
+		{"unset over Yes", &yes, nil, true},
+		{"Yes over Yes", &yes, &yes, false},
+		{"No over Yes", &yes, &no, true},
+		{"Yes over No", &no, &yes, true},
+		{"No over No", &no, &no, false},
 	} {
-		o := *sent
-		o.TranscodeVideoCodecs = tt.video
-		o.TranscodeAudioCodecs = tt.audio
-		o.TranscodeVideoArgs = tt.videoArgs
-		o.TranscodeAudioArgs = tt.audioArgs
-		o.ExtraFFmpegArgs = tt.extra
-		if got := matchesChannelURL(cu, defaults, &o); got != tt.matches {
-			t.Errorf("transcode boxes, %s: got match %t, want %t", tt.name, got, tt.matches)
+		cu.ChanURLMetarrArgs.WriteNFO = tt.url
+		o := sent()
+		o.WriteNFO = tt.got
+		if got := keepChangedOptions(cu, o); got != tt.kept {
+			t.Errorf("Write NFO Files, %s: got kept %t, want %t", tt.name, got, tt.kept)
+		}
+	}
+	cu.ChanURLMetarrArgs.WriteNFO = nil
+
+	// A Keep Original Video Files choice is kept only if it differs from what the channel URL does, unset meaning the
+	// original is deleted.
+	for _, tt := range []struct {
+		name     string
+		url, got *bool
+		kept     bool
+	}{
+		{"unset on both", nil, nil, false},
+		{"kept over unset", nil, &no, true},
+		{"deleted over unset", nil, &yes, false},
+		{"unset over kept", &no, nil, true},
+		{"kept over kept", &no, &no, false},
+		{"deleted over kept", &no, &yes, true},
+		{"kept over deleted", &yes, &no, true},
+		{"deleted over deleted", &yes, &yes, false},
+	} {
+		cu.ChanURLMetarrArgs.PurgeOriginalVideo = tt.url
+		o := sent()
+		o.PurgeOriginalVideo = tt.got
+		if got := keepChangedOptions(cu, o); got != tt.kept {
+			t.Errorf("Keep Original Video Files, %s: got kept %t, want %t", tt.name, got, tt.kept)
 		}
 	}
 }
@@ -6591,7 +6625,52 @@ func TestWriteNFODownloadAs(t *testing.T) {
 	}
 }
 
-// TestDownloadAsMetarrFields tests the Download As dialog's Metarr fields are all reloaded by metarrForm and read by the
+// TestDownloadAsFollowsChannelURL tests that Download As shows the channel URL's current options where the video kept
+// none of its own, and leaves a cleared one blank.
+func TestDownloadAsFollowsChannelURL(t *testing.T) {
+	setupFuzzServer(t)
+	const channelURL = "https://example.com/@download-as-follows"
+	form := webChannelForm(t, "Download As Follows", channelURL)
+	form.Set("metarr_transcode_video_transcode_codecs", "h264:av1")
+	form.Set("metarr_transcode_min_vmaf", "94")
+	chanID := addWebChannel(t, form)
+	var cuID int64
+	if err := fuzzServer.db.QueryRow("SELECT id FROM channel_urls WHERE channel_id = ? AND url = ?", chanID, channelURL).Scan(&cuID); err != nil {
+		t.Fatal(err)
+	}
+
+	vs := repo.GetVideoStore(fuzzServer.db)
+	const videoURL = "https://example.com/v/download-as-follows"
+	if _, err := vs.AddAvailableVideos([]*models.Video{{ChannelURLID: cuID, ChannelURL: channelURL, URL: videoURL, Metadata: models.VideoMetadata{Title: "Follows"}}}, chanID); err != nil {
+		t.Fatal(err)
+	}
+	var videoID int64
+	if err := fuzzServer.db.QueryRow("SELECT id FROM videos WHERE url = ?", videoURL).Scan(&videoID); err != nil {
+		t.Fatal(err)
+	}
+
+	// The video cleared its minimum VMAF and kept nothing else, then the channel's codecs changed.
+	if err := vs.SetVideoOverrides([]int64{videoID}, &models.VideoOverrides{Cleared: []string{jsonkeys.MetarrTranscodeMinVMAF}}); err != nil {
+		t.Fatal(err)
+	}
+	form.Set("metarr_transcode_video_transcode_codecs", "vp9:av1")
+	if w := sendForm(t, http.MethodPut, fmt.Sprintf("/api/v1/channels/%d/update", chanID), form); w.Code != http.StatusOK {
+		t.Fatalf("updating the channel = %d %s", w.Code, w.Body.String())
+	}
+
+	var got struct {
+		Saved map[string]any `json:"saved_metarr"`
+	}
+	fetchJSON(t, fmt.Sprintf("/api/v1/channels/%d/override-ops/%d?video=%d", chanID, cuID, videoID), &got)
+	if codecs, _ := got.Saved["metarr_transcode_video_transcode_codecs"].([]any); len(codecs) != 1 || codecs[0] != "vp9:av1" {
+		t.Errorf("video codecs = %v, want the channel's new vp9:av1", got.Saved["metarr_transcode_video_transcode_codecs"])
+	}
+	if vmaf, ok := got.Saved["metarr_transcode_min_vmaf"]; ok {
+		t.Errorf("minimum VMAF = %v, want it left out as cleared", vmaf)
+	}
+}
+
+// TestDownloadAsMetarrFields tests the Download As dialog's Metarr fields are all filled by optionsForm and read by the
 // server, and that its Yes/No fields, which select strings, are sent as the booleans the server reads.
 func TestDownloadAsMetarrFields(t *testing.T) {
 	src := readWebFile(t, "partials/download-as.html")
@@ -6611,14 +6690,22 @@ func TestDownloadAsMetarrFields(t *testing.T) {
 	}
 	reportDiff(t, "download-as.html", "fields", boundNames, "metarrKeys", reloaded)
 
-	// The boxes filled with the channel URL's must be fields the dialog reloads.
-	boxes := regexp.MustCompile(`metarrBoxes: \[([^\]]*)\]`).FindStringSubmatch(src)
-	if boxes == nil {
-		t.Fatal("download-as.html has no metarrBoxes")
+	// The choices shown for blank ones must be fields the dialog fills.
+	ytdlp := regexp.MustCompile(`ytdlpKeys: \[([^\]]*)\]`).FindStringSubmatch(src)
+	if ytdlp == nil {
+		t.Fatal("download-as.html has no ytdlpKeys")
 	}
-	for _, s := range regexp.MustCompile(`'(\w+)'`).FindAllStringSubmatch(boxes[1], -1) {
-		if !slices.Contains(reloaded, s[1]) {
-			t.Errorf("download-as.html: metarrBoxes has %q, which isn't in metarrKeys", s[1])
+	filled := slices.Clone(reloaded)
+	for _, s := range regexp.MustCompile(`'(\w+)'`).FindAllStringSubmatch(ytdlp[1], -1) {
+		filled = append(filled, s[1])
+	}
+	choices := regexp.MustCompile(`blankChoices: \{([^}]*)\}`).FindStringSubmatch(src)
+	if choices == nil {
+		t.Fatal("download-as.html has no blankChoices")
+	}
+	for _, s := range regexp.MustCompile(`(\w+):`).FindAllStringSubmatch(choices[1], -1) {
+		if !slices.Contains(filled, s[1]) {
+			t.Errorf("download-as.html: blankChoices has %q, which isn't in metarrKeys or ytdlpKeys", s[1])
 		}
 	}
 

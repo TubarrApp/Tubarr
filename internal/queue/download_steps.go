@@ -1,7 +1,6 @@
 package queue
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -249,21 +248,10 @@ func (q *DownloadQueue) postProcess(d *download, hold *videoHold) {
 	q.addNewVideo(d)
 }
 
-// withYtdlpOverrides returns a copy of cu with the video's Download As yt-dlp options in place of its own, blank ones
-// keeping the channel URL's. It's a copy, so the channel URL's other videos keep its options.
+// withYtdlpOverrides returns a copy of cu with the video's Download As yt-dlp options in place of its own. It's a copy,
+// so the channel URL's other videos keep its options.
 func withYtdlpOverrides(cu *models.ChannelURL, o *models.VideoOverrides) *models.ChannelURL {
-	s := *cu.ChanURLSettings
-	s.YtdlpOutputExt = cmp.Or(o.YtdlpOutputExt, s.YtdlpOutputExt)
-	s.MaxFilesize = cmp.Or(o.MaxFilesize, s.MaxFilesize)
-	s.MaxResolution = cmp.Or(o.MaxResolution, s.MaxResolution)
-	s.ExtraYTDLPVideoArgs = cmp.Or(o.ExtraYTDLPVideoArgs, s.ExtraYTDLPVideoArgs)
-	if len(o.YTDLPPreferredVideoCodecs) > 0 {
-		s.YTDLPPreferredVideoCodecs = o.YTDLPPreferredVideoCodecs
-	}
-	if len(o.YTDLPPreferredAudioCodecs) > 0 {
-		s.YTDLPPreferredAudioCodecs = o.YTDLPPreferredAudioCodecs
-	}
-
+	s := models.SettingsWithOverrides(*cu.ChanURLSettings, o)
 	copied := *cu
 	copied.ChanURLSettings = &s
 	return &copied

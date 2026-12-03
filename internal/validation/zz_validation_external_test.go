@@ -155,7 +155,7 @@ func TestEncoderArgsWithGPU(t *testing.T) {
 		ok   bool
 	}{
 		{"AV1 preset name with no GPU", "", "av1:-preset medium", false},
-		{"AV1 preset name with the GPU off", validation.GPUNone, "av1:-preset medium", false},
+		{"AV1 preset name with the GPU off", sharedconsts.AccelTypeNone, "av1:-preset medium", false},
 		{"AV1 preset name with auto, which encodes in software", "auto", "av1:-preset medium", false},
 		{"AV1 preset name on NVENC, which takes names", "cuda", "av1:-preset p5", true},
 		{"AV1 preset name on QSV, which takes names", "qsv", "av1:-preset medium", true},

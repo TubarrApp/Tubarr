@@ -1,11 +1,7 @@
 github.com/PuerkitoBio/goquery v1.11.0 h1:jZ7pwMQXIITcUXNH83LLk+txlaEy6NVOfTuP43xxfqw=
 github.com/PuerkitoBio/goquery v1.11.0/go.mod h1:wQHgxUOU3JGuj3oD/QFfxUdlzW6xPHfqyHre6VMY4DQ=
-github.com/TubarrApp/gocommon v0.0.0-20261128032856-dbca7e8a238a h1:ipyLkbA32H7z1CpXwdtTIL7IkEo1ZT2PnBNqvv1y+9E=
-github.com/TubarrApp/gocommon v0.0.0-20261128032856-dbca7e8a238a/go.mod h1:bUFNwCJ9z2I1DH1si6VgZLSZLOXmOpYXSdfbHgSLHBs=
-github.com/TubarrApp/gocommon v0.0.0-20261130053742-e889e238ea28 h1:zdV8kUzQhBn6z23emDxgB08PsRaGJSL9+AyLTzywCgE=
-github.com/TubarrApp/gocommon v0.0.0-20261130053742-e889e238ea28/go.mod h1:bUFNwCJ9z2I1DH1si6VgZLSZLOXmOpYXSdfbHgSLHBs=
-github.com/TubarrApp/gocommon v0.0.0-20261201072725-08d127695b94 h1:y5sMJ9DXpZVE1pUZ48DVOkXLI+/GGf2SM9T/9HWEHmA=
-github.com/TubarrApp/gocommon v0.0.0-20261201072725-08d127695b94/go.mod h1:bUFNwCJ9z2I1DH1si6VgZLSZLOXmOpYXSdfbHgSLHBs=
+github.com/TubarrApp/gocommon v0.0.0-20261203124200-62f493190f41 h1:sNuJrpRJvl4Pe0MS1ire7/bYy7HXY87T0V9HJMYLlzU=
+github.com/TubarrApp/gocommon v0.0.0-20261203124200-62f493190f41/go.mod h1:bUFNwCJ9z2I1DH1si6VgZLSZLOXmOpYXSdfbHgSLHBs=
 github.com/Velocidex/json v0.0.0-20220224052537-92f3c0326e5a h1:AeXPUzhU0yhID/v5JJEIkjaE85ASe+Vh4Kuv1RSLL+4=
 github.com/Velocidex/json v0.0.0-20220224052537-92f3c0326e5a/go.mod h1:ukJBuruT9b24pdgZwWDvOaCYHeS03B7oQPCUWh25bwM=
 github.com/Velocidex/ordereddict v0.0.0-20220107075049-3dbe58412844/go.mod h1:Y5Tfx5SKGOzkulpqfonrdILSPIuNg+GqKE/DhVJgnpg=

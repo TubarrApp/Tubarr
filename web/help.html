@@ -425,16 +425,25 @@ vp9:av1</code></pre>
               </p>
               <p>
                 <code>lc_</code>, <code>mc_</code> or <code>hc_</code> in front of a source codec makes a line apply only
-                to videos with low, medium or high compression, worked out from the bitrate. Converting a highly
-                compressed video saves little space and loses quality, so this can skip the ones not worth it:
+                to videos with low, medium or high compression, worked out from the bitrate for the codec, picture size
+                and frame rate. Of two videos the same size, the less compressed one has more space to save for the
+                same encoding time, so this can leave out the ones not worth the time:
               </p>
-              <pre><code>lc_h264:av1
-mc_h264:hevc</code></pre>
+              <pre><code>h264:av1?
+hc_h264:copy</code></pre>
               <p>
-                converts low-compression H.264 to AV1 and medium-compression H.264 to HEVC, and copies high-compression
-                H.264 as it is. A line with a level takes priority over a line for the same codec without one, which in
-                turn takes priority over the plain codec. A prefix needs a target codec, and if a video's level can't be worked out, only lines
-                without a prefix apply to it.
+                tries AV1 on H.264 videos, except high-compression ones, which are copied as they are. The level can't
+                tell how much a video will shrink, as that depends on how hard its picture is to compress: a
+                high-compression video of a still scene can halve, and a low-compression one full of grain or motion can
+                come out bigger. So end the lines that convert with <code>?</code>, to check with samples first (see
+                <a href="#if-smaller">Only if it saves space</a>). For audio, a level also keeps tracks with an already
+                low bitrate from a second lossy encode, which samples don't check: <code>lc_aac:opus?</code> converts
+                only low-compression AAC.
+              </p>
+              <p>
+                A line with a level takes priority over a line for the same codec without one, which in turn takes
+                priority over the plain codec. A prefix needs a target codec, and if a video's level can't be worked
+                out, only lines without a prefix apply to it.
               </p>
               <p>
                 The borders depend on the codec, as newer codecs need fewer bits for the same picture or sound. Anything
@@ -729,9 +738,8 @@ mc_h264:hevc</code></pre>
                   checked first. A URL's own profile fills in what the URL leaves blank, before the channel's settings do.
                 </li>
                 <li>
-                  <strong>Download As</strong> options are for one video. Blank ones use the channel URL's; its op,
-                  transcode codec, encoder args and extra FFmpeg args boxes replace the channel URL's, so an empty one
-                  means none.
+                  <strong>Download As</strong> options are for one video. They start filled in with the channel URL's,
+                  so an emptied one means none. Its directories are the exception: blank ones use the channel URL's.
                 </li>
               </ol>
               <p>
@@ -781,9 +789,14 @@ mc_h264:hevc</code></pre>
                   later. Those two only run Metarr on files already downloaded, so they have no download options.
                 </li>
                 <li>
+                  Every option starts filled in with the channel URL's, its profile's included. Clear one to go without
+                  it for that video, e.g. no Minimum VMAF check or no Max Resolution. The directories are the exception:
+                  blank ones use the channel URL's, so its move ops still apply.
+                </li>
+                <li>
                   Options left the same as the channel URL's aren't kept, so they follow later changes to the channel
-                  URL, and a video with none changed isn't marked Customized. <strong>Revert to Defaults</strong> goes
-                  back to the channel URL's.
+                  URL or its profile, and a video with none changed isn't marked Customized.
+                  <strong>Revert to Defaults</strong> goes back to the channel URL's.
                 </li>
                 <li>
                   Each time the dialog opens, the channel URL's ops, including its ops files, are filled in fresh,

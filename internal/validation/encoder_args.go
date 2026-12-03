@@ -40,6 +40,6 @@ func ValidateMetarrEncoderArgs(m *models.MetarrArgs) error {
 		OutputExt:   m.OutputExt,
 
 		// A GPU encoder takes other values, and which one runs isn't known here. Auto always encodes in software.
-		Software: m.TranscodeGPU == "" || m.TranscodeGPU == GPUNone || m.TranscodeGPU == sharedconsts.AccelTypeAuto,
+		Software: m.TranscodeGPU == "" || m.TranscodeGPU == sharedconsts.AccelTypeNone || m.TranscodeGPU == sharedconsts.AccelTypeAuto,
 	})
 }

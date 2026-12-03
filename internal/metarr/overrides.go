@@ -132,25 +132,20 @@ func FileOverrideLines(box, path string, dirParser *parsing.DirectoryParser) ([]
 	return nil, fmt.Errorf("unknown ops box %q", box)
 }
 
-// VideoOverrideLines returns a video's stored Download As overrides as lines, to fill the dialog with them again.
+// VideoOverrideLines returns a video's stored Download As filename, directories, thumbnail and ops as lines, to fill the
+// dialog with them again.
 func VideoOverrideLines(o *models.VideoOverrides) models.OverrideLines {
 	return models.OverrideLines{
-		Filename:                  o.Filename,
-		VideoDir:                  o.VideoDir,
-		JSONDir:                   o.JSONDir,
-		OutputDir:                 o.OutputDir,
-		MetaOps:                   strings.Join(getDedupedMetaOpStrings(o.MetaOps), "\n"),
-		FilteredMetaOps:           strings.Join(filteredMetaOpLines(o.FilteredMetaOps), "\n"),
-		FilenameOps:               strings.Join(getDedupedFilenameOpStrings(o.FilenameOps), "\n"),
-		FilteredFilenameOps:       strings.Join(filteredFilenameOpLines(o.FilteredFilenameOps), "\n"),
-		Thumbnail:                 o.Thumbnail,
-		StripThumbnail:            o.StripThumbnail,
-		YtdlpOutputExt:            o.YtdlpOutputExt,
-		MaxFilesize:               o.MaxFilesize,
-		MaxResolution:             o.MaxResolution,
-		ExtraYTDLPVideoArgs:       o.ExtraYTDLPVideoArgs,
-		YTDLPPreferredVideoCodecs: strings.Join(o.YTDLPPreferredVideoCodecs, "\n"),
-		YTDLPPreferredAudioCodecs: strings.Join(o.YTDLPPreferredAudioCodecs, "\n"),
+		Filename:            o.Filename,
+		VideoDir:            o.VideoDir,
+		JSONDir:             o.JSONDir,
+		OutputDir:           o.OutputDir,
+		MetaOps:             strings.Join(getDedupedMetaOpStrings(o.MetaOps), "\n"),
+		FilteredMetaOps:     strings.Join(filteredMetaOpLines(o.FilteredMetaOps), "\n"),
+		FilenameOps:         strings.Join(getDedupedFilenameOpStrings(o.FilenameOps), "\n"),
+		FilteredFilenameOps: strings.Join(filteredFilenameOpLines(o.FilteredFilenameOps), "\n"),
+		Thumbnail:           o.Thumbnail,
+		StripThumbnail:      o.StripThumbnail,
 	}
 }
 

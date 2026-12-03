@@ -1078,14 +1078,17 @@ func (ss *serverStore) handleAvailableAction(w http.ResponseWriter, r *http.Requ
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
+
+		// Options no different from the channel URL's aren't kept, so the video keeps following the channel URL's.
+		changed := keepChangedOptions(cu, overrides)
 		if err := checkOverridesFit(cu, overrides); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
-		// Options no different from the channel URL's aren't overrides, so the video keeps following the channel URL's.
-		// Otherwise the channel URL's ops are kept with them, so its lines can be refreshed.
-		if matchesChannelURL(cu, defaults, overrides) {
+		// With nothing of its own left, the video has no overrides. Otherwise the channel URL's ops are kept with them,
+		// so its lines can be refreshed.
+		if !changed && matchesChannelURL(cu, defaults, overrides) {
 			overrides = nil
 		} else {
 			overrides.ChannelURLOps = defaults.Ops()
@@ -1156,8 +1159,9 @@ func (ss *serverStore) handleGetOverrideOps(w http.ResponseWriter, r *http.Reque
 		Defaults       models.OverrideLines  `json:"defaults"`        // The channel URL's, for Revert to Defaults.
 		Saved          *models.OverrideLines `json:"saved"`           // The video's earlier overrides, if any.
 		DefaultsMetarr *metarrArgsResponse   `json:"defaults_metarr"` // The channel URL's other Metarr args.
-		SavedMetarr    *metarrArgsResponse   `json:"saved_metarr"`    // The video's earlier other Metarr args, if any.
+		SavedMetarr    *metarrArgsResponse   `json:"saved_metarr"`    // The video's other Metarr args, if it has overrides.
 		DefaultsYtdlp  *settingsResponse     `json:"defaults_ytdlp"`  // The channel URL's settings, for its yt-dlp options.
+		SavedYtdlp     *settingsResponse     `json:"saved_ytdlp"`     // The video's yt-dlp options, if it has overrides.
 	}
 	var err error
 	dirParser := parsing.NewDirectoryParser(c, cu, parsing.TubarrTags)
@@ -1175,7 +1179,12 @@ func (ss *serverStore) handleGetOverrideOps(w http.ResponseWriter, r *http.Reque
 		}
 		saved := metarr.VideoOverrideLines(overrides)
 		response.Saved = &saved
-		response.SavedMetarr = newMetarrArgsResponse(&overrides.MetarrArgs)
+
+		// Its options as they'd be used now, the channel URL's where it has none of its own.
+		s := models.SettingsWithOverrides(*cu.ChanURLSettings, overrides)
+		m := models.MetarrArgsWithOverrides(*cu.ChanURLMetarrArgs, overrides)
+		response.SavedYtdlp = newSettingsResponse(&s)
+		response.SavedMetarr = newMetarrArgsResponse(&m)
 	}
 	writeJSON(w, r, http.StatusOK, response)
 }
@@ -1456,14 +1465,17 @@ func (ss *serverStore) handleRunMetarr(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
+
+		// Options no different from the channel URL's aren't kept, so the videos keep following the channel URL's.
+		changed := keepChangedOptions(cu, overrides)
 		if err := checkOverridesFit(cu, overrides); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 
-		// Options no different from the channel URL's aren't overrides, so the videos go back to the channel URL's.
-		// Otherwise the channel URL's ops are kept with them, so its lines can be refreshed.
-		if matchesChannelURL(cu, defaults, overrides) {
+		// With nothing of their own left, the videos go back to the channel URL's. Otherwise the channel URL's ops are
+		// kept with them, so its lines can be refreshed.
+		if !changed && matchesChannelURL(cu, defaults, overrides) {
 			overrides = nil
 		} else {
 			overrides.ChannelURLOps = defaults.Ops()

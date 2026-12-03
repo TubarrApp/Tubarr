@@ -1,11 +1,14 @@
 package models
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"tubarr/internal/domain/consts"
+	"tubarr/internal/domain/jsonkeys"
 	"tubarr/internal/domain/logger"
 
 	"github.com/TubarrApp/gocommon/logging"
@@ -108,7 +111,7 @@ type VideoOverrides struct {
 	Thumbnail      string `json:"thumbnail,omitempty"` // An image file or URL embedded in place of the metadata's.
 	StripThumbnail bool   `json:"strip_thumbnail,omitempty"`
 
-	// yt-dlp options, blank ones using the channel URL's.
+	// yt-dlp options, blank ones using the channel URL's unless cleared.
 	YtdlpOutputExt            string   `json:"ytdlp_output_ext,omitempty"`
 	MaxFilesize               string   `json:"max_filesize,omitempty"`
 	MaxResolution             string   `json:"max_resolution,omitempty"`
@@ -116,11 +119,74 @@ type VideoOverrides struct {
 	YTDLPPreferredVideoCodecs []string `json:"ytdlp_preferred_video_codecs,omitempty"`
 	YTDLPPreferredAudioCodecs []string `json:"ytdlp_preferred_audio_codecs,omitempty"`
 
-	// Ops, transcode codecs, encoder args and extra FFmpeg args replace the channel URL's. Other blank fields use the channel URL's.
+	// Ops replace the channel URL's. Other blank fields use the channel URL's unless cleared.
 	MetarrArgs
+
+	// The JSON keys of options cleared for the video where its channel URL has them (e.g. "max_filesize").
+	Cleared []string `json:"cleared,omitempty"`
 
 	// The channel URL's ops when these were saved, so its lines in them can be refreshed. Nil keeps the ops as saved.
 	ChannelURLOps *OpLines `json:"channel_url_ops,omitempty"`
+}
+
+// SettingsWithOverrides returns a channel URL's settings with a video's Download As yt-dlp options in their place.
+func SettingsWithOverrides(s Settings, o *VideoOverrides) Settings {
+	if o == nil {
+		return s
+	}
+	s.YtdlpOutputExt = cmp.Or(o.YtdlpOutputExt, s.YtdlpOutputExt)
+	s.MaxFilesize = overridden(o, jsonkeys.SettingsMaxFilesize, o.MaxFilesize, s.MaxFilesize)
+	s.MaxResolution = overridden(o, jsonkeys.SettingsMaxResolution, o.MaxResolution, s.MaxResolution)
+	s.ExtraYTDLPVideoArgs = overridden(o, jsonkeys.SettingsExtraYtdlpVideoArgs, o.ExtraYTDLPVideoArgs, s.ExtraYTDLPVideoArgs)
+	s.YTDLPPreferredVideoCodecs = overriddenList(o, jsonkeys.SettingsYTDLPPreferredVideoCodecs, o.YTDLPPreferredVideoCodecs, s.YTDLPPreferredVideoCodecs)
+	s.YTDLPPreferredAudioCodecs = overriddenList(o, jsonkeys.SettingsYTDLPPreferredAudioCodecs, o.YTDLPPreferredAudioCodecs, s.YTDLPPreferredAudioCodecs)
+	return s
+}
+
+// MetarrArgsWithOverrides returns a channel URL's Metarr args with a video's Download As ones in their place, but for
+// its ops and output directory, which are read from the overrides where they're used.
+func MetarrArgsWithOverrides(m MetarrArgs, o *VideoOverrides) MetarrArgs {
+	if o == nil {
+		return m
+	}
+	m.OutputExt = cmp.Or(o.OutputExt, m.OutputExt)
+	m.RenameStyle = cmp.Or(o.RenameStyle, m.RenameStyle)
+	m.MetaPurge = cmp.Or(o.MetaPurge, m.MetaPurge)
+	m.PurgeOriginalVideo = cmp.Or(o.PurgeOriginalVideo, m.PurgeOriginalVideo)
+	m.WriteNFO = cmp.Or(o.WriteNFO, m.WriteNFO)
+	m.TranscodeGPU = cmp.Or(o.TranscodeGPU, m.TranscodeGPU)
+	m.TranscodeGPUNode = overridden(o, jsonkeys.MetarrGPUNode, o.TranscodeGPUNode, m.TranscodeGPUNode)
+	m.TranscodeVideoCodecs = overriddenList(o, jsonkeys.MetarrVideoCodecs, o.TranscodeVideoCodecs, m.TranscodeVideoCodecs)
+	m.TranscodeAudioCodecs = overriddenList(o, jsonkeys.MetarrAudioCodecs, o.TranscodeAudioCodecs, m.TranscodeAudioCodecs)
+	m.TranscodeVideoArgs = overriddenList(o, jsonkeys.MetarrTranscodeVideoArgs, o.TranscodeVideoArgs, m.TranscodeVideoArgs)
+	m.TranscodeAudioArgs = overriddenList(o, jsonkeys.MetarrTranscodeAudioArgs, o.TranscodeAudioArgs, m.TranscodeAudioArgs)
+	m.ExtraFFmpegArgs = overridden(o, jsonkeys.MetarrExtraFFmpegArgs, o.ExtraFFmpegArgs, m.ExtraFFmpegArgs)
+	m.TranscodeMinSaving = overridden(o, jsonkeys.MetarrTranscodeMinSaving, o.TranscodeMinSaving, m.TranscodeMinSaving)
+	m.TranscodeMinVMAF = overridden(o, jsonkeys.MetarrTranscodeMinVMAF, o.TranscodeMinVMAF, m.TranscodeMinVMAF)
+	m.TranscodeMinAvgVMAF = overridden(o, jsonkeys.MetarrTranscodeMinAvgVMAF, o.TranscodeMinAvgVMAF, m.TranscodeMinAvgVMAF)
+	m.MaxCPU = overridden(o, jsonkeys.MetarrMaxCPU, o.MaxCPU, m.MaxCPU)
+	m.MinFreeMem = overridden(o, jsonkeys.MetarrMinFreeMem, o.MinFreeMem, m.MinFreeMem)
+	return m
+}
+
+// overridden returns a Download As option: none if it was cleared, else its value if set, else the channel URL's.
+func overridden[T comparable](o *VideoOverrides, key string, value, channel T) T {
+	if slices.Contains(o.Cleared, key) {
+		var none T
+		return none
+	}
+	return cmp.Or(value, channel)
+}
+
+// overriddenList returns a Download As list as overridden does.
+func overriddenList(o *VideoOverrides, key string, value, channel []string) []string {
+	switch {
+	case slices.Contains(o.Cleared, key):
+		return nil
+	case len(value) > 0:
+		return value
+	}
+	return channel
 }
 
 // OpLines holds the Download As dialog's op boxes, one op per line.

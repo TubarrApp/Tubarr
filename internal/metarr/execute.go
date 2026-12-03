@@ -89,7 +89,7 @@ func finishMetafile(v *models.Video, cu *models.ChannelURL) error {
 	if err != nil {
 		return err
 	}
-	if purge != "all" && purge != "json" { // Tubarr's metadata files are JSON.
+	if purge != sharedconsts.MetaPurgeAll && purge != sharedconsts.MetaPurgeJSON { // Tubarr's metadata files are JSON.
 		return nil
 	}
 	if err := os.Remove(v.Files.JSONFilePath); err != nil && !errors.Is(err, fs.ErrNotExist) {

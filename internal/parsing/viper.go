@@ -391,7 +391,7 @@ func ApplyMetarrArgsInput(dst *models.MetarrArgs, in *models.MetarrArgsInput, le
 	}
 	if v := in.TranscodeVideoCodec; v != nil {
 		gpu := dst.TranscodeGPU
-		if gpu == validation.GPUNone {
+		if gpu == sharedconsts.AccelTypeNone {
 			gpu = ""
 		}
 		if dst.TranscodeVideoCodecs, err = validation.ValidateVideoTranscodeCodecSlice(*v, gpu); err != nil {

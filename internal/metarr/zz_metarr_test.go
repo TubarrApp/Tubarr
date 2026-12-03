@@ -13,6 +13,7 @@ import (
 	"testing"
 	"tubarr/internal/database"
 	"tubarr/internal/domain/consts"
+	"tubarr/internal/domain/jsonkeys"
 	"tubarr/internal/domain/keys"
 	"tubarr/internal/domain/logger"
 	"tubarr/internal/domain/metkeys"
@@ -150,16 +151,16 @@ func TestMakeMetarrCommandGPUNone(t *testing.T) {
 	if !hasGPU(newURL("vaapi")) {
 		t.Error("the channel URL's GPU wasn't passed")
 	}
-	v.Overrides = &models.VideoOverrides{MetarrArgs: models.MetarrArgs{TranscodeGPU: validation.GPUNone}}
+	v.Overrides = &models.VideoOverrides{MetarrArgs: models.MetarrArgs{TranscodeGPU: sharedconsts.AccelTypeNone}}
 	if hasGPU(newURL("vaapi")) {
 		t.Error("Download As 'none' still passed the channel URL's GPU")
 	}
 	v.Overrides = nil
-	if hasGPU(newURL(validation.GPUNone)) {
+	if hasGPU(newURL(sharedconsts.AccelTypeNone)) {
 		t.Error("a channel URL's 'none' was passed to Metarr")
 	}
-	if got, err := validation.ValidateGPUAcceleration("None"); err != nil || got != validation.GPUNone {
-		t.Errorf("ValidateGPUAcceleration(None) = %q, %v; want it kept as %q", got, err, validation.GPUNone)
+	if got, err := validation.ValidateGPUAcceleration("None"); err != nil || got != sharedconsts.AccelTypeNone {
+		t.Errorf("ValidateGPUAcceleration(None) = %q, %v; want it kept as %q", got, err, sharedconsts.AccelTypeNone)
 	}
 }
 
@@ -275,7 +276,7 @@ func TestMakeMetarrCommandArgs(t *testing.T) {
 		})},
 		{"Download As", 2, channelArgs, &models.VideoOverrides{
 			MetarrArgs: models.MetarrArgs{
-				OutputExt: "webm", TranscodeGPU: validation.GPUNone, MaxCPU: 80, ExtraFFmpegArgs: "-x",
+				OutputExt: "webm", TranscodeGPU: sharedconsts.AccelTypeNone, MaxCPU: 80, ExtraFFmpegArgs: "-x",
 				TranscodeVideoCodecs: []string{"h264:hevc"}, TranscodeVideoArgs: []string{"hevc:-crf 23"}, TranscodeAudioCodecs: []string{"aac"},
 				TranscodeAudioArgs: []string{"aac:-b:a 96k"}, TranscodeMinVMAF: "0",
 			},
@@ -298,7 +299,9 @@ func TestMakeMetarrCommandArgs(t *testing.T) {
 			metkeys.TranscodeMinAvgVMAF, "93.5",
 			metkeys.Debug, "2",
 		})},
-		{"transcode boxes emptied in Download As", 0, channelArgs, &models.VideoOverrides{}, slices.Concat(files, []string{
+		{"transcode boxes emptied in Download As", 0, channelArgs, &models.VideoOverrides{Cleared: []string{
+			jsonkeys.MetarrVideoCodecs, jsonkeys.MetarrAudioCodecs, jsonkeys.MetarrTranscodeVideoArgs, jsonkeys.MetarrTranscodeAudioArgs, jsonkeys.MetarrExtraFFmpegArgs,
+		}}, slices.Concat(files, []string{
 			metkeys.MaxCPU, "50.00",
 			metkeys.MinFreeMem, "1G",
 			metkeys.OutputDir, "/out",
@@ -311,9 +314,11 @@ func TestMakeMetarrCommandArgs(t *testing.T) {
 			metkeys.TranscodeMinVMAF, "90",
 			metkeys.TranscodeMinAvgVMAF, "93.5",
 		})},
-		{"one transcode box edited in Download As", 0, &models.MetarrArgs{PurgeOriginalVideo: &no, TranscodeVideoCodecs: []string{"h264:hevc"}, TranscodeVideoArgs: []string{"hevc:-crf 23"}},
+		{"one transcode box edited in Download As, the other kept", 0, &models.MetarrArgs{PurgeOriginalVideo: &no, TranscodeVideoCodecs: []string{"h264:hevc"}, TranscodeVideoArgs: []string{"hevc:-crf 23"}},
 			&models.VideoOverrides{MetarrArgs: models.MetarrArgs{TranscodeVideoArgs: []string{"hevc:-crf 30"}}},
-			slices.Concat(files, []string{metkeys.TranscodeVideoArgs, "hevc:-crf 30"})},
+			slices.Concat(files, []string{metkeys.TranscodeVideoCodecs, "h264:hevc", metkeys.TranscodeVideoArgs, "hevc:-crf 30"})},
+		{"Minimum VMAF and max CPU cleared in Download As", 0, &models.MetarrArgs{PurgeOriginalVideo: &no, TranscodeMinVMAF: "94", MaxCPU: 50},
+			&models.VideoOverrides{Cleared: []string{jsonkeys.MetarrTranscodeMinVMAF, jsonkeys.MetarrMaxCPU}}, files},
 		{"extension and rename style turned off in Download As", 0, &models.MetarrArgs{OutputExt: "mp4", RenameStyle: "spaces", PurgeOriginalVideo: &no},
 			&models.VideoOverrides{MetarrArgs: models.MetarrArgs{OutputExt: "same", RenameStyle: "skip"}},
 			slices.Concat(files, []string{metkeys.RenameStyle, "skip"})},

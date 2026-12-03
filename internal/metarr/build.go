@@ -8,7 +8,6 @@ import (
 	"tubarr/internal/domain/metkeys"
 	"tubarr/internal/models"
 	"tubarr/internal/parsing"
-	"tubarr/internal/validation"
 
 	"github.com/TubarrApp/gocommon/logging"
 	"github.com/TubarrApp/gocommon/sharedconsts"
@@ -29,29 +28,15 @@ func makeMetarrCommand(v *models.Video, cu *models.ChannelURL, c *models.Channel
 	metaOps = parsing.FillChannelTags(metaOps, c, cu)
 	filenameOps = parsing.FillChannelTags(filenameOps, c, cu)
 
-	// 'Download As' args, blank ones using the channel URL's, except these boxes, which replace its as ops do.
-	var o models.MetarrArgs
-	m := cu.ChanURLMetarrArgs
-	videoCodecs := m.TranscodeVideoCodecs
-	audioCodecs := m.TranscodeAudioCodecs
-	videoArgs := m.TranscodeVideoArgs
-	audioArgs := m.TranscodeAudioArgs
-	extraArgs := m.ExtraFFmpegArgs
-	if v.Overrides != nil {
-		o = v.Overrides.MetarrArgs
-		videoCodecs = o.TranscodeVideoCodecs
-		audioCodecs = o.TranscodeAudioCodecs
-		videoArgs = o.TranscodeVideoArgs
-		audioArgs = o.TranscodeAudioArgs
-		extraArgs = o.ExtraFFmpegArgs
-	}
-	gpu, gpuNode := cmp.Or(o.TranscodeGPU, m.TranscodeGPU), cmp.Or(o.TranscodeGPUNode, m.TranscodeGPUNode)
-	if gpu == validation.GPUNone {
+	// The channel URL's args, with the video's 'Download As' ones in their place.
+	m := models.MetarrArgsWithOverrides(*cu.ChanURLMetarrArgs, v.Overrides)
+	gpu, gpuNode := m.TranscodeGPU, m.TranscodeGPUNode
+	if gpu == sharedconsts.AccelTypeNone {
 		gpu, gpuNode = "", ""
 	}
 
 	// 'Same as input' sends no extension, so Metarr keeps the video's.
-	ext := cmp.Or(o.OutputExt, m.OutputExt)
+	ext := m.OutputExt
 	if ext == sharedconsts.ExtSame {
 		ext = ""
 	}
@@ -85,39 +70,39 @@ func makeMetarrCommand(v *models.Video, cu *models.ChannelURL, c *models.Channel
 	if len(metaOps) > 0 {
 		args = append(args, metkeys.MetaOW)
 	}
-	if maxCPU := cmp.Or(o.MaxCPU, m.MaxCPU); maxCPU > 0 {
-		add(metkeys.MaxCPU, strconv.FormatFloat(maxCPU, 'f', 2, 64))
+	if m.MaxCPU > 0 {
+		add(metkeys.MaxCPU, strconv.FormatFloat(m.MaxCPU, 'f', 2, 64))
 	}
-	add(metkeys.MinFreeMem, cmp.Or(o.MinFreeMem, m.MinFreeMem))
+	add(metkeys.MinFreeMem, m.MinFreeMem)
 	add(metkeys.OutputDir, parseMetarrOutputDir(v, cu, parsing.NewDirectoryParser(c, cu, parsing.AllTags)))
 	add(metkeys.Ext, ext)
-	add(metkeys.RenameStyle, cmp.Or(o.RenameStyle, m.RenameStyle))
+	add(metkeys.RenameStyle, m.RenameStyle)
 
 	// Metarr keeps the original video unless told otherwise, and Tubarr deletes it unless 'Download As' or the channel keeps it.
-	if purge := cmp.Or(o.PurgeOriginalVideo, m.PurgeOriginalVideo); purge == nil || *purge {
+	if m.PurgeOriginalVideo == nil || *m.PurgeOriginalVideo {
 		args = append(args, metkeys.PurgeOriginalVideo)
 	}
 
 	// Metarr writes no NFO file unless told to. An explicit No in 'Download As' beats the channel URL's Yes.
-	if writeNFO := cmp.Or(o.WriteNFO, m.WriteNFO); writeNFO != nil && *writeNFO {
+	if m.WriteNFO != nil && *m.WriteNFO {
 		args = append(args, metkeys.WriteNFO)
 	}
 
 	// Transcoding.
-	add(metkeys.ExtraFFmpegArgs, extraArgs)
+	add(metkeys.ExtraFFmpegArgs, m.ExtraFFmpegArgs)
 	add(metkeys.TranscodeGPU, gpu)
 	add(metkeys.TranscodeGPUNode, gpuNode)
 	add(metkeys.Thumbnail, thumbnail)
 	if stripThumbnail {
 		args = append(args, metkeys.StripThumbnail)
 	}
-	addEach(metkeys.TranscodeVideoCodecs, videoCodecs)
-	addEach(metkeys.TranscodeVideoArgs, videoArgs)
-	addEach(metkeys.TranscodeAudioCodecs, audioCodecs)
-	addEach(metkeys.TranscodeAudioArgs, audioArgs)
-	add(metkeys.TranscodeMinSaving, cmp.Or(o.TranscodeMinSaving, m.TranscodeMinSaving))
-	add(metkeys.TranscodeMinVMAF, cmp.Or(o.TranscodeMinVMAF, m.TranscodeMinVMAF))
-	add(metkeys.TranscodeMinAvgVMAF, cmp.Or(o.TranscodeMinAvgVMAF, m.TranscodeMinAvgVMAF))
+	addEach(metkeys.TranscodeVideoCodecs, m.TranscodeVideoCodecs)
+	addEach(metkeys.TranscodeVideoArgs, m.TranscodeVideoArgs)
+	addEach(metkeys.TranscodeAudioCodecs, m.TranscodeAudioCodecs)
+	addEach(metkeys.TranscodeAudioArgs, m.TranscodeAudioArgs)
+	add(metkeys.TranscodeMinSaving, m.TranscodeMinSaving)
+	add(metkeys.TranscodeMinVMAF, m.TranscodeMinVMAF)
+	add(metkeys.TranscodeMinAvgVMAF, m.TranscodeMinAvgVMAF)
 
 	// The Settings page's compression thresholds apply to every video.
 	addEach(metkeys.VideoCompressionThresholds, viper.GetStringSlice(keys.VideoCompressionThresholds))

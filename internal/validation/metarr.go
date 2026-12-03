@@ -34,19 +34,17 @@ func ValidatePurgeMetafiles(purgeType string) (string, error) {
 	purgeType = strings.ReplaceAll(purgeType, ".", "")
 
 	switch purgeType {
-	case "", "keep", "all", "json", "nfo":
+	case "", sharedconsts.MetaPurgeKeep, sharedconsts.MetaPurgeAll, sharedconsts.MetaPurgeJSON, sharedconsts.MetaPurgeNFO:
 		return purgeType, nil
 	}
 	return "", fmt.Errorf("invalid metadata purge type %q (keep, all, json or nfo)", purgeType)
 }
 
-// GPUNone turns off a GPU set by the channel (or channel URL), so Metarr encodes in software.
-const GPUNone = "none"
-
-// ValidateGPUAcceleration validates the GPU selection, keeping GPUNone so it overrides an inherited GPU.
+// ValidateGPUAcceleration validates the GPU selection, keeping AccelTypeNone so it overrides an inherited GPU and Metarr
+// encodes in software.
 func ValidateGPUAcceleration(g string) (gpuType string, err error) {
 	g = strings.ToLower(strings.TrimSpace(g))
-	if g == "" || g == GPUNone {
+	if g == "" || g == sharedconsts.AccelTypeNone {
 		return g, nil
 	}
 
