@@ -499,6 +499,19 @@ func (ss *serverStore) handleGetAllVideos(w http.ResponseWriter, r *http.Request
 			v.Files.VideoFilePath = ""
 		}
 	}
+
+	// A Post-Process After Download choice is spent once the video's downloaded, so alone it doesn't make it Customized.
+	for _, v := range videos {
+		if !v.Customized {
+			continue
+		}
+		o, err := ss.vs.GetVideoOverrides(v.ID)
+		if err != nil {
+			c.Log().E("Failed to read Download As options for video %q: %v", v.URL, err)
+			continue
+		}
+		v.Customized = !onlyPostProcessChoice(o)
+	}
 	ss.applyThumbnailOverrides(videos)
 	writeJSON(w, r, http.StatusOK, videos)
 }

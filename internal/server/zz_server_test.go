@@ -784,6 +784,20 @@ func TestAvailableVideosAPI(t *testing.T) {
 		}
 	}
 
+	// A downloaded video with nothing of its own but a Post-Process After Download choice, which is spent, isn't customized.
+	// One with anything else is.
+	no := false
+	spentID := addFinished("https://example.com/v/spent-choice", cuID, consts.MetarrStatusPending)
+	choiceAndNameID := addFinished("https://example.com/v/choice-and-name", cuID, consts.MetarrStatusPending)
+	spent := &models.VideoOverrides{MetarrArgs: models.MetarrArgs{AutoPostProcess: &no}, ChannelURLOps: &models.OpLines{}}
+	if err := vs.SetVideoOverrides([]int64{spentID}, spent); err != nil {
+		t.Fatal(err)
+	}
+	spent.Filename = "Chosen"
+	if err := vs.SetVideoOverrides([]int64{choiceAndNameID}, spent); err != nil {
+		t.Fatal(err)
+	}
+
 	// The channel's downloaded videos mark those with overrides customized, for the edit dialog to warn they're replaced.
 	w = serve(http.MethodGet, fmt.Sprintf("/api/v1/channels/%d/all-videos", chanID), "", "")
 	var downloaded []models.Video
@@ -791,7 +805,7 @@ func TestAvailableVideosAPI(t *testing.T) {
 		t.Fatalf("listing downloaded videos: %d %s", w.Code, w.Body.String())
 	}
 	for _, v := range downloaded {
-		if want := slices.Contains(append([]int64{firstID, secondID, doneID, pendingID}, pendingIDs...), v.ID); v.Customized != want {
+		if want := slices.Contains(append([]int64{firstID, secondID, doneID, pendingID, choiceAndNameID}, pendingIDs...), v.ID); v.Customized != want {
 			t.Errorf("downloaded video %d: got customized %t, want %t", v.ID, v.Customized, want)
 		}
 	}
@@ -5542,6 +5556,54 @@ func TestKeepChangedOptions(t *testing.T) {
 		sentYes := tt.got == nil || *tt.got
 		if reopensYes := m.AutoPostProcess == nil || *m.AutoPostProcess; reopensYes != sentYes {
 			t.Errorf("Post-Process After Download, %s: reopens as %t, want %t", tt.name, reopensYes, sentYes)
+		}
+	}
+}
+
+// TestOnlyPostProcessChoice tests that Download As options holding nothing but a Post-Process After Download choice, their
+// ops still the channel URL's, are told apart from ones with anything else.
+func TestOnlyPostProcessChoice(t *testing.T) {
+	no := false
+	metaOps, err := parsing.ParseMetaOps([]string{"album:set:Cats"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// choice returns the options Download As saves when only the choice changed: it and the channel URL's ops.
+	choice := func() *models.VideoOverrides {
+		o := &models.VideoOverrides{MetarrArgs: models.MetarrArgs{AutoPostProcess: &no, MetaOps: metaOps}}
+		o.ChannelURLOps = metarr.VideoOverrideLines(o).Ops()
+		return o
+	}
+	opsEdited := choice()
+	opsEdited.MetaOps = nil
+	opsAsSaved := choice()
+	opsAsSaved.ChannelURLOps = nil
+	filename := choice()
+	filename.Filename = "Chosen"
+	metarrOption := choice()
+	metarrOption.OutputExt = "mkv"
+	ytdlpOption := choice()
+	ytdlpOption.MaxResolution = "720"
+	cleared := choice()
+	cleared.Cleared = []string{jsonkeys.MetarrMaxCPU}
+
+	for _, tc := range []struct {
+		name string
+		o    *models.VideoOverrides
+		want bool
+	}{
+		{"only the choice", choice(), true},
+		{"ops edited", opsEdited, false},
+		{"ops kept as saved", opsAsSaved, false},
+		{"a filename", filename, false},
+		{"a Metarr option", metarrOption, false},
+		{"a yt-dlp option", ytdlpOption, false},
+		{"a cleared option", cleared, false},
+		{"no options", nil, false},
+	} {
+		if got := onlyPostProcessChoice(tc.o); got != tc.want {
+			t.Errorf("%s: got %t, want %t", tc.name, got, tc.want)
 		}
 	}
 }

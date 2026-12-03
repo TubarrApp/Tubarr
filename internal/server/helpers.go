@@ -1205,6 +1205,24 @@ func matchesChannelURL(cu *models.ChannelURL, defaults models.OverrideLines, o *
 	return cmp.Or(o.VideoDir, s.VideoDir) == s.VideoDir && cmp.Or(o.JSONDir, s.JSONDir) == s.JSONDir
 }
 
+// onlyPostProcessChoice reports whether a video's Download As options hold nothing but a Post-Process After Download
+// choice, its ops still being the channel URL's. Once the video's downloaded, that choice does nothing.
+func onlyPostProcessChoice(o *models.VideoOverrides) bool {
+	if o == nil || o.ChannelURLOps == nil || *metarr.VideoOverrideLines(o).Ops() != *o.ChannelURLOps {
+		return false
+	}
+
+	// Nothing else set.
+	rest := *o
+	rest.AutoPostProcess = nil
+	rest.ChannelURLOps = nil
+	rest.MetaOps = nil
+	rest.FilteredMetaOps = nil
+	rest.FilenameOps = nil
+	rest.FilteredFilenameOps = nil
+	return reflect.DeepEqual(rest, models.VideoOverrides{})
+}
+
 // splitNonEmptyLines splits a string by newlines and filters out empty lines.
 func splitNonEmptyLines(s string) []string {
 	lines := strings.Split(s, "\n")
