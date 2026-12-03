@@ -1457,6 +1457,51 @@ func TestAutoPostProcessOff(t *testing.T) {
 	}
 }
 
+// TestDownloadAsAutoPostProcess tests a video's Download As Post-Process After Download choice beats its channel URL's,
+// though Metarr that won't run or a missing ops file still holds it back.
+func TestDownloadAsAutoPostProcess(t *testing.T) {
+	yes, no := true, false
+	on := models.SkipMetarr{}
+	off := models.SkipMetarr{Skip: true, Reason: models.SkipMetarrAutoPostProcessOff}
+	noPath := models.SkipMetarr{Skip: true, Reason: models.SkipMetarrNoPath}
+	noOpsFile := models.SkipMetarr{Skip: true, Reason: models.SkipMetarrMissingMetaOpsFile}
+	dir := t.TempDir()
+	c := &models.Channel{Name: "Cats", ChanSettings: &models.Settings{VideoDir: dir}}
+	for _, tc := range []struct {
+		name    string
+		channel models.SkipMetarr // The channel URL's hold, as its session found it.
+		video   *bool
+		want    models.SkipMetarr
+	}{
+		{"unset over on", on, nil, on},
+		{"Yes over on", on, &yes, on},
+		{"No over on", on, &no, off},
+		{"unset over off", off, nil, off},
+		{"Yes over off", off, &yes, on},
+		{"No over off", off, &no, off},
+		{"Yes, Metarr won't run", noPath, &yes, noPath},
+		{"No, Metarr won't run", noPath, &no, noPath},
+		{"Yes, ops file missing", noOpsFile, &yes, noOpsFile},
+	} {
+		cu := &models.ChannelURL{
+			URL:               "https://example.com/@cats",
+			ChanURLSettings:   &models.Settings{VideoDir: dir, JSONDir: dir},
+			ChanURLMetarrArgs: &models.MetarrArgs{},
+		}
+		v := &models.Video{Overrides: &models.VideoOverrides{
+			MetarrArgs:    models.MetarrArgs{AutoPostProcess: tc.video},
+			ChannelURLOps: &models.OpLines{},
+		}}
+		d := &download{video: v, c: c, cu: cu, session: &session{cu: cu, skipMetarr: tc.channel}}
+		if err := NewDownloadQueue(t.Context(), nil, nil).prepare(d); err != nil {
+			t.Fatalf("%s: prepare = %v", tc.name, err)
+		}
+		if v.SkipMetarr != tc.want {
+			t.Errorf("%s: skip = %+v, want %+v", tc.name, v.SkipMetarr, tc.want)
+		}
+	}
+}
+
 // TestRunMetarrNotifiesAgain tests Run Metarr tells the channel URL's notification services again once Metarr is done,
 // as it may have moved the files.
 func TestRunMetarrNotifiesAgain(t *testing.T) {

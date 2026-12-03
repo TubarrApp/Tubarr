@@ -1101,6 +1101,7 @@ func keepChangedOptions(cu *models.ChannelURL, o *models.VideoOverrides) bool {
 	// Choices are compared by what they do, a blank one meaning the program's default.
 	purgesOriginal := m.PurgeOriginalVideo == nil || *m.PurgeOriginalVideo
 	writesNFO := m.WriteNFO != nil && *m.WriteNFO
+	autoPostProcesses := m.AutoPostProcess == nil || *m.AutoPostProcess
 	changed := []bool{
 		keepChangedChoice(&o.YtdlpOutputExt, s.YtdlpOutputExt, sharedconsts.ExtSame),
 		keepChangedChoice(&o.OutputExt, m.OutputExt, sharedconsts.ExtSame),
@@ -1109,6 +1110,7 @@ func keepChangedOptions(cu *models.ChannelURL, o *models.VideoOverrides) bool {
 		keepChangedChoice(&o.TranscodeGPU, m.TranscodeGPU, sharedconsts.AccelTypeNone),
 		keepChangedBool(&o.PurgeOriginalVideo, purgesOriginal, true),
 		keepChangedBool(&o.WriteNFO, writesNFO, false),
+		keepChangedBool(&o.AutoPostProcess, autoPostProcesses, true),
 		keepChanged(o, jsonkeys.SettingsMaxFilesize, &o.MaxFilesize, s.MaxFilesize),
 		keepChanged(o, jsonkeys.SettingsMaxResolution, &o.MaxResolution, s.MaxResolution),
 		keepChanged(o, jsonkeys.SettingsExtraYtdlpVideoArgs, &o.ExtraYTDLPVideoArgs, s.ExtraYTDLPVideoArgs),

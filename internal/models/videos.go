@@ -154,6 +154,7 @@ func MetarrArgsWithOverrides(m MetarrArgs, o *VideoOverrides) MetarrArgs {
 	m.MetaPurge = cmp.Or(o.MetaPurge, m.MetaPurge)
 	m.PurgeOriginalVideo = cmp.Or(o.PurgeOriginalVideo, m.PurgeOriginalVideo)
 	m.WriteNFO = cmp.Or(o.WriteNFO, m.WriteNFO)
+	m.AutoPostProcess = cmp.Or(o.AutoPostProcess, m.AutoPostProcess)
 	m.TranscodeGPU = cmp.Or(o.TranscodeGPU, m.TranscodeGPU)
 	m.TranscodeGPUNode = overridden(o, jsonkeys.MetarrGPUNode, o.TranscodeGPUNode, m.TranscodeGPUNode)
 	m.TranscodeVideoCodecs = overriddenList(o, jsonkeys.MetarrVideoCodecs, o.TranscodeVideoCodecs, m.TranscodeVideoCodecs)

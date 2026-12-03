@@ -5428,7 +5428,7 @@ func TestKeepChangedOptions(t *testing.T) {
 			MaxResolution:  "1080",
 			MetarrArgs: models.MetarrArgs{
 				OutputExt: "mp4", RenameStyle: "skip", MetaPurge: "keep", TranscodeGPU: "none", PurgeOriginalVideo: &yes, WriteNFO: &no,
-				TranscodeVideoCodecs: videoCodecs, TranscodeAudioCodecs: audioCodecs, TranscodeVideoArgs: videoArgs,
+				AutoPostProcess: &yes, TranscodeVideoCodecs: videoCodecs, TranscodeAudioCodecs: audioCodecs, TranscodeVideoArgs: videoArgs,
 				TranscodeAudioArgs: audioArgs, ExtraFFmpegArgs: extraArgs, TranscodeMinVMAF: "94", MaxCPU: 50,
 			},
 		}
@@ -5511,6 +5511,37 @@ func TestKeepChangedOptions(t *testing.T) {
 		o.PurgeOriginalVideo = tt.got
 		if got := keepChangedOptions(cu, o); got != tt.kept {
 			t.Errorf("Keep Original Video Files, %s: got kept %t, want %t", tt.name, got, tt.kept)
+		}
+	}
+	cu.ChanURLMetarrArgs.PurgeOriginalVideo = nil
+
+	// A Post-Process After Download choice is kept only if it differs from what the channel URL does, unset meaning Yes.
+	for _, tt := range []struct {
+		name     string
+		url, got *bool
+		kept     bool
+	}{
+		{"unset on both", nil, nil, false},
+		{"No over unset", nil, &no, true},
+		{"Yes over unset", nil, &yes, false},
+		{"unset over No", &no, nil, true},
+		{"No over No", &no, &no, false},
+		{"Yes over No", &no, &yes, true},
+		{"No over Yes", &yes, &no, true},
+		{"Yes over Yes", &yes, &yes, false},
+	} {
+		cu.ChanURLMetarrArgs.AutoPostProcess = tt.url
+		o := sent()
+		o.AutoPostProcess = tt.got
+		if got := keepChangedOptions(cu, o); got != tt.kept {
+			t.Errorf("Post-Process After Download, %s: got kept %t, want %t", tt.name, got, tt.kept)
+		}
+
+		// Laid over the channel URL's, it gives what was sent, so the dialog reopens with it.
+		m := models.MetarrArgsWithOverrides(*cu.ChanURLMetarrArgs, o)
+		sentYes := tt.got == nil || *tt.got
+		if reopensYes := m.AutoPostProcess == nil || *m.AutoPostProcess; reopensYes != sentYes {
+			t.Errorf("Post-Process After Download, %s: reopens as %t, want %t", tt.name, reopensYes, sentYes)
 		}
 	}
 }

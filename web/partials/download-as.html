@@ -177,7 +177,16 @@ starts, or download-as-cancel if Download As closes without starting. -->
         <summary class="cursor-pointer select-none text-sm font-medium text-brand-500">More post-processing options</summary>
         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Filled in with the channel URL's options, or the video's last edits. Clear one to leave it out for this video. <a href="help.html#transcoding" target="_blank" class="text-brand-500 hover:underline">Help</a></p>
         <div class="mt-3 grid grid-cols-2 gap-2">
-          <h4 class="col-span-full text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wide">Files</h4>
+          <h4 x-show="mode === 'download'" class="col-span-full text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wide">When to Run</h4>
+          <div x-show="mode === 'download'">
+            <label class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Post-Process After Download</label>
+            <select x-model="form.metarr.metarr_auto_post_process" class="w-full h-8 rounded border pl-2 pr-8 text-xs dark:bg-gray-900 dark:border-gray-700 dark:text-white/90">
+              <option value="true">Yes</option>
+              <option value="false">No</option>
+            </select>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">No leaves each video pending once downloaded, to post-process later from the channel's videos page.</p>
+          </div>
+          <h4 class="col-span-full text-xs font-semibold text-brand-600 dark:text-brand-400 uppercase tracking-wide" :class="mode === 'download' ? 'mt-2' : ''">Files</h4>
           <div>
             <label class="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300">Output Extension</label>
             <select x-model="form.metarr.metarr_output_ext" class="w-full h-8 rounded border pl-2 pr-8 text-xs dark:bg-gray-900 dark:border-gray-700 dark:text-white/90">
@@ -344,13 +353,13 @@ starts, or download-as-cancel if Download As closes without starting. -->
       thumbUploaded: null, // The last upload's result, shown under the thumbnail box.
       thumbError: null,
       metarrKeys: [
-        'metarr_purge_metafile', 'metarr_purge_original_video', 'metarr_write_nfo', 'metarr_output_ext', 'metarr_rename_style', 'metarr_max_cpu_usage', 'metarr_min_free_mem',
+        'metarr_auto_post_process', 'metarr_purge_metafile', 'metarr_purge_original_video', 'metarr_write_nfo', 'metarr_output_ext', 'metarr_rename_style', 'metarr_max_cpu_usage', 'metarr_min_free_mem',
         'metarr_gpu', 'metarr_transcode_gpu_node', 'metarr_transcode_video_args', 'metarr_transcode_audio_args', 'metarr_transcode_video_transcode_codecs',
         'metarr_transcode_audio_codecs', 'metarr_extra_ffmpeg_args', 'metarr_transcode_min_saving', 'metarr_transcode_min_vmaf', 'metarr_transcode_min_avg_vmaf'
       ],
       ytdlpKeys: ['ytdlp_output_ext', 'max_filesize', 'max_resolution', 'ytdlp_preferred_video_codecs', 'ytdlp_preferred_audio_codecs', 'extra_ytdlp_video_args'],
       // The choice a blank one makes, shown in its place.
-      blankChoices: { ytdlp_output_ext: 'same', metarr_output_ext: 'same', metarr_rename_style: 'skip', metarr_purge_metafile: 'keep', metarr_purge_original_video: 'true', metarr_write_nfo: 'false', metarr_gpu: 'none' },
+      blankChoices: { ytdlp_output_ext: 'same', metarr_output_ext: 'same', metarr_rename_style: 'skip', metarr_purge_metafile: 'keep', metarr_purge_original_video: 'true', metarr_write_nfo: 'false', metarr_gpu: 'none', metarr_auto_post_process: 'true' },
       loading: false,
       loaded: false, // Ops filled, so empty boxes mean the user cleared them.
       working: false,
@@ -535,6 +544,7 @@ starts, or download-as-cancel if Download As closes without starting. -->
         const metarr = Object.fromEntries(this.metarrKeys.map(key => [key, metarrForm[key] ?? '']));
         metarr.metarr_write_nfo = metarr.metarr_write_nfo === 'true';
         metarr.metarr_purge_original_video = metarr.metarr_purge_original_video === 'true';
+        metarr.metarr_auto_post_process = metarr.metarr_auto_post_process === 'true';
         if (metarr.metarr_max_cpu_usage === '') metarr.metarr_max_cpu_usage = null;
         // The login is sent if any of its fields is filled in, else the channel URL's is used.
         const auth = { username: this.auth.username.trim(), password: this.auth.password, login_url: this.auth.login_url.trim() };

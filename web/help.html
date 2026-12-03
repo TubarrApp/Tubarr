@@ -592,7 +592,8 @@ hc_h264:copy</code></pre>
                 </li>
                 <li>
                   <strong>Post-Process After Download</strong> set to No leaves each video unprocessed once it
-                  downloads, Download As videos included. Post-process them later from the channel's videos page, with
+                  downloads. Download As can choose Yes or No for a video, over its channel URL's choice. Post-process
+                  them later from the channel's videos page, with
                   <strong>Post-Process pending</strong>, <strong>Post-Process Selected</strong> or
                   <strong>Edit &amp; Post-Process Selected</strong>. Download As options are kept and used then.
                 </li>
@@ -783,10 +784,10 @@ hc_h264:copy</code></pre>
               </p>
               <ul>
                 <li>
-                  The options are kept with the video, which Available marks <strong>Customized</strong>. Downloading it
-                  again from there, e.g. after it fails or is canceled, uses them too, and
-                  <strong>Edit &amp; Post-Process</strong> and <strong>Edit &amp; Re-Process</strong> open with them
-                  later. Those two only run Metarr on files already downloaded, so they have no download options.
+                  Options set in <strong>Download As</strong>, <strong>Edit &amp; Post-Process</strong> or
+                  <strong>Edit &amp; Re-Process</strong> are saved to the video, and the normal Download and Post-Process
+                  buttons use them. These videos are marked <strong>Customized</strong> on the Available and Downloaded
+                  Videos pages.
                 </li>
                 <li>
                   Every option starts filled in with the channel URL's, its profile's included. Clear one to go without
@@ -801,6 +802,11 @@ hc_h264:copy</code></pre>
                 <li>
                   Each time the dialog opens, the channel URL's ops, including its ops files, are filled in fresh,
                   keeping any lines you added or deleted for that video.
+                </li>
+                <li>
+                  <strong>Post-Process After Download</strong>, under More post-processing options, chooses whether
+                  Metarr runs on the video as soon as it downloads, whatever its channel URL is set to. No leaves it
+                  pending, to post-process later from the channel's videos page.
                 </li>
                 <li>A <strong>Login</strong> entered in Download As is used for that one download and never saved.</li>
                 <li>

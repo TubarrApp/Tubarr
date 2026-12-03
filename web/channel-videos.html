@@ -267,6 +267,12 @@
                                 style="bottom: 0.25rem; right: 0.25rem;"
                                 x-text="formatDuration(video.duration)"
                               ></span>
+                              <span
+                                x-show="video.customized"
+                                class="available-overlay"
+                                style="top: 0.25rem; left: 0.25rem;"
+                                title="Post-processing this video uses its own Download As options. Open Edit &amp; Post-Process or Edit &amp; Re-Process to see or change them."
+                              >Customized</span>
                             </div>
                           </td>
                           <td class="px-4 py-3">

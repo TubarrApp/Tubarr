@@ -171,6 +171,16 @@ func (q *DownloadQueue) prepare(d *download) error {
 		v.SkipMetarr = d.session.skipMetarr
 	}
 
+	// The video's own Post-Process After Download choice beats its channel URL's.
+	if o := v.Overrides; o != nil && o.AutoPostProcess != nil {
+		switch {
+		case *o.AutoPostProcess && v.SkipMetarr.Reason == models.SkipMetarrAutoPostProcessOff:
+			v.SkipMetarr = models.SkipMetarr{}
+		case !*o.AutoPostProcess && !v.SkipMetarr.Skip:
+			v.SkipMetarr = models.SkipMetarr{Skip: true, Reason: models.SkipMetarrAutoPostProcessOff}
+		}
+	}
+
 	// The channel URL's lines in Download As ops are refreshed, unless Metarr is held back anyway.
 	if !v.SkipMetarr.Skip {
 		if err := metarr.FollowChannelURLOps(v.Overrides, cu, d.dirParser); err != nil {
