@@ -389,7 +389,10 @@ func (cs *ChannelStore) videoFilePaths(channelID int64, urls []string) ([]string
 		// Metarr's NFO file and thumbnail sidecars aren't saved, but are named for the video.
 		if videoPath.String != "" {
 			base := strings.TrimSuffix(videoPath.String, filepath.Ext(videoPath.String))
-			paths = append(paths, base+sharedconsts.MExtNFO, base+"-poster.jpg", base+"-poster.png", base+"-poster.webp")
+			paths = append(paths, base+sharedconsts.MExtNFO)
+			for _, ext := range sharedconsts.ThumbnailExts {
+				paths = append(paths, base+ext)
+			}
 		}
 	}
 	return paths, rows.Err()

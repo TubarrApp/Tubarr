@@ -1,7 +1,7 @@
 github.com/PuerkitoBio/goquery v1.11.0 h1:jZ7pwMQXIITcUXNH83LLk+txlaEy6NVOfTuP43xxfqw=
 github.com/PuerkitoBio/goquery v1.11.0/go.mod h1:wQHgxUOU3JGuj3oD/QFfxUdlzW6xPHfqyHre6VMY4DQ=
-github.com/TubarrApp/gocommon v0.0.0-20261204125017-d414db131647 h1:7dkI4hTeAJ1OyRujTfxyXqSubKjMeDlqzdUz+DM+AfI=
-github.com/TubarrApp/gocommon v0.0.0-20261204125017-d414db131647/go.mod h1:hYVokNli6aiz8pnzjnM23obEBorb2O4DB8b2eSLiCo4=
+github.com/TubarrApp/gocommon v0.0.0-20261204131218-cd50803528aa h1:Pj4uMD/1k9PvvFo0p89fgmPxU+E6wBct9QRZ73Qg50I=
+github.com/TubarrApp/gocommon v0.0.0-20261204131218-cd50803528aa/go.mod h1:hYVokNli6aiz8pnzjnM23obEBorb2O4DB8b2eSLiCo4=
 github.com/Velocidex/json v0.0.0-20220224052537-92f3c0326e5a h1:AeXPUzhU0yhID/v5JJEIkjaE85ASe+Vh4Kuv1RSLL+4=
 github.com/Velocidex/json v0.0.0-20220224052537-92f3c0326e5a/go.mod h1:ukJBuruT9b24pdgZwWDvOaCYHeS03B7oQPCUWh25bwM=
 github.com/Velocidex/ordereddict v0.0.0-20220107075049-3dbe58412844/go.mod h1:Y5Tfx5SKGOzkulpqfonrdILSPIuNg+GqKE/DhVJgnpg=
