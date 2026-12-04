@@ -15,26 +15,27 @@ import (
 	"tubarr/internal/blocking"
 	"tubarr/internal/contracts"
 	"tubarr/internal/domain/consts"
-	"tubarr/internal/metarr"
 	"tubarr/internal/models"
 	"tubarr/internal/parsing"
 	"tubarr/internal/validation"
+
+	"github.com/TubarrApp/gocommon/sharedmodels"
 )
 
 // Entry is one video in a queue, as its page shows it.
 type Entry struct {
-	VideoID        int64            `json:"video_id"`
-	ChannelID      int64            `json:"channel_id"`
-	ChannelName    string           `json:"channel_name"`
-	ChannelURLID   int64            `json:"channel_url_id"`
-	ChannelURL     string           `json:"channel_url"`
-	URL            string           `json:"url"`
-	Title          string           `json:"title"`
-	ThumbnailURL   string           `json:"thumbnail_url,omitempty"`
-	QueuedAt       time.Time        `json:"queued_at"`
-	StartedAt      *time.Time       `json:"started_at,omitempty"`
-	Progress       *metarr.Progress `json:"progress,omitempty"`        // While FFmpeg transcodes.
-	DownloadStatus *models.DLStatus `json:"download_status,omitempty"` // While in the download queue.
+	VideoID        int64                        `json:"video_id"`
+	ChannelID      int64                        `json:"channel_id"`
+	ChannelName    string                       `json:"channel_name"`
+	ChannelURLID   int64                        `json:"channel_url_id"`
+	ChannelURL     string                       `json:"channel_url"`
+	URL            string                       `json:"url"`
+	Title          string                       `json:"title"`
+	ThumbnailURL   string                       `json:"thumbnail_url,omitempty"`
+	QueuedAt       time.Time                    `json:"queued_at"`
+	StartedAt      *time.Time                   `json:"started_at,omitempty"`
+	Progress       *sharedmodels.MetarrProgress `json:"progress,omitempty"`        // While FFmpeg transcodes.
+	DownloadStatus *models.DLStatus             `json:"download_status,omitempty"` // While in the download queue.
 }
 
 // newQueueEntry returns a video's entry, queued now.

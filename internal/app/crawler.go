@@ -22,9 +22,9 @@ import (
 	"tubarr/internal/scraper"
 	"tubarr/internal/state"
 	"tubarr/internal/times"
-	"tubarr/internal/validation"
 
 	"github.com/TubarrApp/gocommon/sharedconsts"
+	"github.com/TubarrApp/gocommon/sharedvalidation"
 )
 
 // CheckChannels checks channels and whether they are due for a crawl.
@@ -428,7 +428,7 @@ func filterAllowedValidURLs(c *models.Channel) ([]*models.ChannelURL, bool) {
 func CheckManualVideos(c *models.Channel, manualVideos []models.ManualVideo) (bad []string) {
 	for _, mv := range manualVideos {
 		switch {
-		case !validation.IsHTTPURL(mv.URL):
+		case !sharedvalidation.IsHTTPURL(mv.URL):
 			bad = append(bad, fmt.Sprintf("%q: not a full http(s) URL", mv.URL))
 		case mv.ChannelURLID != 0 && c.URLByID(mv.ChannelURLID) == nil:
 			bad = append(bad, fmt.Sprintf("%q: channel URL ID %d isn't one of this channel's", mv.URL, mv.ChannelURLID))
@@ -441,7 +441,7 @@ func CheckManualVideos(c *models.Channel, manualVideos []models.ManualVideo) (ba
 
 // ValidManualAuth reports whether login details sent with manual videos have a username and a full http(s) login URL.
 func ValidManualAuth(a *models.ManualAuth) bool {
-	return a.Username != "" && validation.IsHTTPURL(a.LoginURL)
+	return a.Username != "" && sharedvalidation.IsHTTPURL(a.LoginURL)
 }
 
 // AddManualAvailable adds video URLs to the channel's Available list, returning the added videos and the URLs already

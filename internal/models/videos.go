@@ -12,6 +12,7 @@ import (
 	"tubarr/internal/domain/logger"
 
 	"github.com/TubarrApp/gocommon/logging"
+	"github.com/TubarrApp/gocommon/sharedconsts"
 )
 
 // Video is a video in a channel, with its metadata, files and download state.
@@ -306,7 +307,7 @@ func (v *Video) StoreFilenamesFromMetarr(cmdOut string) error {
 		}
 
 		// Video path, reported as soon as it changes and again once final, so the last line wins.
-		for _, prefix := range []string{"current video path: ", "final video path: "} {
+		for _, prefix := range []string{sharedconsts.MetarrStdoutCurrentVideoPath, sharedconsts.MetarrStdoutFinalVideoPath} {
 			if after, ok := strings.CutPrefix(l, prefix); ok && after != "" {
 				v.Files.VideoFilePath = after
 				gotVideo = true
@@ -314,7 +315,7 @@ func (v *Video) StoreFilenamesFromMetarr(cmdOut string) error {
 		}
 
 		// JSON path, empty once the metafile was purged or is gone.
-		if after, ok := strings.CutPrefix(l, "final json path: "); ok {
+		if after, ok := strings.CutPrefix(l, sharedconsts.MetarrStdoutFinalJSONPath); ok {
 			v.Files.JSONFilePath = after
 		}
 	}

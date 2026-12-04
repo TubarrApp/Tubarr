@@ -1,49 +1,51 @@
 // Package metkeys holds command flag constants for Metarr.
 package metkeys
 
+import "github.com/TubarrApp/gocommon/sharedconsts"
+
 // Main program elements.
 const (
-	Debug       = "--debug"
-	MaxCPU      = "--max-cpu"
-	MinFreeMem  = "--min-free-mem"
-	RenameStyle = "--rename-style"
+	Debug       = "--" + sharedconsts.MetarrFlagDebug
+	MaxCPU      = "--" + sharedconsts.MetarrFlagMaxCPU
+	MinFreeMem  = "--" + sharedconsts.MetarrFlagMinFreeMem
+	RenameStyle = "--" + sharedconsts.MetarrFlagRenameStyle
 )
 
 // File operations.
 const (
-	Ext                = "--output-ext"
-	FilenameOps        = "--filename-ops"
-	PurgeOriginalVideo = "--purge-original-video"
-	OutputDir          = "--output-directory"
+	Ext                = "--" + sharedconsts.MetarrFlagOutputExt
+	FilenameOps        = "--" + sharedconsts.MetarrFlagFilenameOps
+	PurgeOriginalVideo = "--" + sharedconsts.MetarrFlagPurgeOriginalVideo
+	OutputDir          = "--" + sharedconsts.MetarrFlagOutputDirectory
 )
 
 // Metadata operations.
 const (
-	MetaOps  = "--meta-ops"
-	MetaOW   = "--meta-overwrite"
-	WriteNFO = "--write-nfo"
+	MetaOps  = "--" + sharedconsts.MetarrFlagMetaOps
+	MetaOW   = "--" + sharedconsts.MetarrFlagMetaOverwrite
+	WriteNFO = "--" + sharedconsts.MetarrFlagWriteNFO
 )
 
 // JSON/Video files and directories.
 const (
-	MetaFile  = "--meta-file"
-	VideoFile = "--video-file"
+	MetaFile  = "--" + sharedconsts.MetarrFlagMetaFile
+	VideoFile = "--" + sharedconsts.MetarrFlagVideoFile
 )
 
 // FFmpeg related commands.
 const (
-	ExtraFFmpegArgs            = "--extra-ffmpeg-args"
-	StripThumbnail             = "--strip-thumbnail"
-	Thumbnail                  = "--thumbnail"
-	TranscodeGPU               = "--transcode-gpu"
-	TranscodeGPUNode           = "--transcode-gpu-node"
-	TranscodeVideoCodecs       = "--transcode-video-codecs"
-	TranscodeAudioCodecs       = "--transcode-audio-codecs"
-	TranscodeVideoArgs         = "--transcode-video-args"
-	TranscodeAudioArgs         = "--transcode-audio-args"
-	VideoCompressionThresholds = "--video-compression-thresholds"
-	AudioCompressionThresholds = "--audio-compression-thresholds"
-	TranscodeMinSaving         = "--transcode-min-saving"
-	TranscodeMinVMAF           = "--transcode-min-vmaf"
-	TranscodeMinAvgVMAF        = "--transcode-min-avg-vmaf"
+	ExtraFFmpegArgs            = "--" + sharedconsts.MetarrFlagExtraFFmpegArgs
+	StripThumbnail             = "--" + sharedconsts.MetarrFlagStripThumbnail
+	Thumbnail                  = "--" + sharedconsts.MetarrFlagThumbnail
+	TranscodeGPU               = "--" + sharedconsts.MetarrFlagTranscodeGPU
+	TranscodeGPUNode           = "--" + sharedconsts.MetarrFlagTranscodeGPUNode
+	TranscodeVideoCodecs       = "--" + sharedconsts.MetarrFlagTranscodeVideoCodecs
+	TranscodeAudioCodecs       = "--" + sharedconsts.MetarrFlagTranscodeAudioCodecs
+	TranscodeVideoArgs         = "--" + sharedconsts.MetarrFlagTranscodeVideoArgs
+	TranscodeAudioArgs         = "--" + sharedconsts.MetarrFlagTranscodeAudioArgs
+	VideoCompressionThresholds = "--" + sharedconsts.MetarrFlagVideoCompressionThresholds
+	AudioCompressionThresholds = "--" + sharedconsts.MetarrFlagAudioCompressionThresholds
+	TranscodeMinSaving         = "--" + sharedconsts.MetarrFlagTranscodeMinSaving
+	TranscodeMinVMAF           = "--" + sharedconsts.MetarrFlagTranscodeMinVMAF
+	TranscodeMinAvgVMAF        = "--" + sharedconsts.MetarrFlagTranscodeMinAvgVMAF
 )

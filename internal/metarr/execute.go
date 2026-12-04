@@ -25,6 +25,7 @@ import (
 	"tubarr/internal/validation"
 
 	"github.com/TubarrApp/gocommon/sharedconsts"
+	"github.com/TubarrApp/gocommon/sharedparsing"
 )
 
 // runningFiles holds a map of files already being processed by Metarr.
@@ -125,7 +126,7 @@ func runWithProgress(cmd *exec.Cmd, videoID int64) (string, error) {
 	sc := bufio.NewScanner(pipe)
 	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	for sc.Scan() {
-		if p, ok := parseProgress(sc.Text()); ok {
+		if p, ok := sharedparsing.ParseMetarrProgress(sc.Text()); ok {
 			progressByVideo.Store(videoID, p)
 			continue
 		}
@@ -178,7 +179,7 @@ func runMetarr(cmd *exec.Cmd, v *models.Video) error {
 func metarrErrors(stdout string) []string {
 	var msgs []string
 	for l := range strings.SplitSeq(stdout, "\n") {
-		if msg, ok := strings.CutPrefix(l, "metarr error: "); ok && msg != "" && !slices.Contains(msgs, msg) {
+		if msg, ok := strings.CutPrefix(l, sharedconsts.MetarrStdoutError); ok && msg != "" && !slices.Contains(msgs, msg) {
 			msgs = append(msgs, msg)
 		}
 	}

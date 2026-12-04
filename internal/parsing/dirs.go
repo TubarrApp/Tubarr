@@ -16,13 +16,6 @@ import (
 	"github.com/TubarrApp/gocommon/sharedtemplates"
 )
 
-const (
-	openTemplate  = "{{"
-	closeTemplate = "}}"
-	avgReplaceLen = 32
-	templateLen   = len(openTemplate) + len(closeTemplate) + 4
-)
-
 // DirectoryParser holds the channel and channel URL, used for filling channel template tags.
 type DirectoryParser struct {
 	C       *models.Channel
@@ -55,7 +48,7 @@ func (dp *DirectoryParser) ParseDirectory(dir string, name string) (parsedDir st
 	}
 
 	parsed := dir
-	if strings.Contains(dir, openTemplate) {
+	if strings.Contains(dir, sharedtemplates.OpenTag) {
 		var err error
 
 		parsed, err = dp.parseTemplate(dir)
@@ -81,58 +74,32 @@ func (dp *DirectoryParser) parseTemplate(dir string) (string, error) {
 		return dir, fmt.Errorf("directory parser sent in nil, not parsing template for %q", dir)
 	}
 
-	// Count opens and closes (number of likely template elements.)
-	opens := strings.Count(dir, openTemplate)
-	closes := strings.Count(dir, closeTemplate)
-
-	// Mismatch in 'opens' and 'closes', likely syntax mistake.
-	if opens != closes {
-		return "", fmt.Errorf("mismatched template delimiters: %d opens, %d closes", opens, closes)
+	parts, stray := sharedtemplates.Split(dir)
+	if stray {
+		return "", fmt.Errorf("%q has a %q or %q outside a template tag", dir, sharedtemplates.OpenTag, sharedtemplates.CloseTag)
 	}
 
 	var b strings.Builder
-	b.Grow(len(dir) - (opens * templateLen) + (opens * avgReplaceLen)) // Approximate size
-	remaining := dir
-
-	for range opens {
-		// Retrieve index of {{ and }}
-		startIdx := strings.Index(remaining, openTemplate)
-		if startIdx == -1 {
-			return "", errors.New("missing opening delimiter")
-		}
-		endIdx := strings.Index(remaining, closeTemplate)
-		if endIdx == -1 {
-			return "", errors.New("missing closing delimiter")
-		}
-		if endIdx < startIdx {
-			return "", fmt.Errorf("closing delimiter comes before the opening delimiter in %q", dir)
+	for _, p := range parts {
+		if !p.IsTag {
+			b.WriteString(p.Text)
+			continue
 		}
 
-		// String up to template open
-		b.WriteString(remaining[:startIdx])
-
-		// Get tag part, check tag is not invalid.
-		tag := remaining[startIdx+len(openTemplate) : endIdx]
-		if name, _ := sharedtemplates.ParseTag(tag); dp.Tagging == TubarrTags {
+		// Check tag is not invalid.
+		if name, _ := sharedtemplates.ParseTag(p.Text); dp.Tagging == TubarrTags {
 			if _, ok := sharedtemplates.MetarrTemplateTags[name]; ok {
 				return "", fmt.Errorf("cannot use Metarr tags for %q. Please avoid %v", dir, sharedtemplates.DescribeTags(sharedtemplates.MetarrTemplateTags))
 			}
 		}
 
 		// Replacement string
-		replacement, err := dp.replaceTemplateTags(tag)
+		replacement, err := dp.replaceTemplateTags(p.Text)
 		if err != nil {
 			return "", err
 		}
 		b.WriteString(replacement)
-
-		// String after template close
-		remaining = remaining[endIdx+len(closeTemplate):]
 	}
-
-	// Write any remaining text after last template
-	b.WriteString(remaining)
-
 	return b.String(), nil
 }
 
@@ -185,21 +152,14 @@ func replaceOutputDirectoryTags(dir, channelDir, channelURLDir string) (filled s
 	var b strings.Builder
 	allFilled = true
 
-	for {
-		before, remaining, found := strings.Cut(dir, openTemplate)
-		b.WriteString(before)
-		if !found {
-			break
+	parts, _ := sharedtemplates.Split(dir)
+	for _, p := range parts {
+		if !p.IsTag {
+			b.WriteString(p.Text)
+			continue
 		}
 
-		tag, after, found := strings.Cut(remaining, closeTemplate)
-		if !found {
-			b.WriteString(openTemplate)
-			b.WriteString(remaining)
-			break
-		}
-
-		name, _ := sharedtemplates.ParseTag(tag)
+		name, _ := sharedtemplates.ParseTag(p.Text)
 		switch {
 		case name == sharedtemplates.ChannelOutputDirectory && channelDir != "":
 			b.WriteString(channelDir)
@@ -211,11 +171,8 @@ func replaceOutputDirectoryTags(dir, channelDir, channelURLDir string) (filled s
 			if name == sharedtemplates.ChannelOutputDirectory || name == sharedtemplates.ChannelURLOutputDirectory {
 				allFilled = false
 			}
-			b.WriteString(openTemplate)
-			b.WriteString(tag)
-			b.WriteString(closeTemplate)
+			b.WriteString(sharedtemplates.OpenTag + p.Text + sharedtemplates.CloseTag)
 		}
-		dir = after
 	}
 
 	return b.String(), allFilled
@@ -236,7 +193,7 @@ func (dp *DirectoryParser) replaceTemplateTags(tag string) (string, error) {
 		if directive != "" {
 			name += ":" + directive
 		}
-		return "{{" + name + "}}", nil
+		return sharedtemplates.OpenTag + name + sharedtemplates.CloseTag, nil
 	}
 
 	value, err := channelTagValue(name, dp.C, dp.CU)

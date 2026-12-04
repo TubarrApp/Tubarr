@@ -41,6 +41,7 @@ import (
 	"github.com/TubarrApp/gocommon/logging"
 	"github.com/TubarrApp/gocommon/sharedconsts"
 	"github.com/TubarrApp/gocommon/sharedfiles"
+	"github.com/TubarrApp/gocommon/sharedvalidation"
 	"github.com/go-chi/chi/v5"
 	"github.com/spf13/viper"
 )
@@ -1218,13 +1219,13 @@ func (ss *serverStore) handleGetThumbnail(w http.ResponseWriter, r *http.Request
 
 	var thumbURL string
 	switch {
-	case o != nil && o.Thumbnail != "" && !validation.IsHTTPURL(o.Thumbnail):
+	case o != nil && o.Thumbnail != "" && !sharedvalidation.IsHTTPURL(o.Thumbnail):
 		serveThumbnailFile(w, r, o.Thumbnail)
 		return
 	case o != nil && o.Thumbnail != "":
 		thumbURL = o.Thumbnail
 	default:
-		if thumbURL, err = ss.vs.GetVideoThumbnailURL(videoID); err != nil || !validation.IsHTTPURL(thumbURL) {
+		if thumbURL, err = ss.vs.GetVideoThumbnailURL(videoID); err != nil || !sharedvalidation.IsHTTPURL(thumbURL) {
 			http.NotFound(w, r)
 			return
 		}

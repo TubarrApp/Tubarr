@@ -34,6 +34,7 @@ import (
 	"github.com/TubarrApp/gocommon/shareddates"
 	"github.com/TubarrApp/gocommon/sharedparsing"
 	"github.com/TubarrApp/gocommon/sharedtags"
+	"github.com/TubarrApp/gocommon/sharedvalidation"
 
 	"github.com/gocolly/colly"
 	"golang.org/x/net/publicsuffix"
@@ -144,11 +145,11 @@ func (s *Scraper) GetNewReleases(ctx context.Context, cs contracts.ChannelStore,
 			if lv == nil {
 				continue
 			}
-			if !validation.IsHTTPURL(newURL) {
+			if !sharedvalidation.IsHTTPURL(newURL) {
 				c.Log().W("Skipping crawled URL %q for channel %q: not an http(s) URL", newURL, c.Name)
 				continue
 			}
-			if !validation.IsHTTPURL(lv.ThumbnailURL) {
+			if !sharedvalidation.IsHTTPURL(lv.ThumbnailURL) {
 				lv.ThumbnailURL = ""
 			}
 			video := &models.Video{

@@ -16,9 +16,6 @@ const (
 	tubarrDBFile  = "tubarr.db"
 	tubarrLogFile = "tubarr.log"
 
-	metarrDir     = ".metarr"
-	metarrLogFile = "metarr.log"
-
 	benchmarkDir = "benchmark"
 	uploadDir    = "uploads"
 	cacheDir     = "cache"
@@ -59,7 +56,7 @@ func InitProgFilesDirs() error {
 	}
 
 	// Home Metarr dir ~/.metarr
-	HomeMetarrDir = filepath.Join(UserHomeDir, metarrDir)
+	HomeMetarrDir = filepath.Join(UserHomeDir, sharedconsts.MetarrHomeDir)
 	if _, err := os.Stat(HomeMetarrDir); os.IsNotExist(err) {
 		if err := os.MkdirAll(HomeMetarrDir, sharedconsts.PermsHomeProgDir); err != nil {
 			return fmt.Errorf("failed to make directories: %w", err)
@@ -69,7 +66,7 @@ func InitProgFilesDirs() error {
 	// Main files
 	DBFilePath = filepath.Join(HomeTubarrDir, tubarrDBFile)
 	TubarrLogFilePath = filepath.Join(HomeTubarrDir, tubarrLogFile)
-	MetarrLogFilePath = filepath.Join(HomeMetarrDir, metarrLogFile)
+	MetarrLogFilePath = filepath.Join(HomeMetarrDir, sharedconsts.MetarrLogFile)
 
 	// Benchmark directory, made once flags are parsed if benchmarking
 	BenchmarkDir = filepath.Join(HomeTubarrDir, benchmarkDir)

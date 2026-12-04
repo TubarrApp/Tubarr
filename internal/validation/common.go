@@ -4,7 +4,6 @@ package validation
 import (
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,7 +11,6 @@ import (
 	"strings"
 	"time"
 	"tubarr/internal/domain/keys"
-	"tubarr/internal/domain/logger"
 	"tubarr/internal/domain/regex"
 	"tubarr/internal/models"
 
@@ -65,7 +63,7 @@ func CheckDestination(dir string) error {
 
 	// Get directory path before the first template tag.
 	base := dir
-	if before, _, ok := strings.Cut(dir, "{{"); ok {
+	if before, _, ok := strings.Cut(dir, sharedtemplates.OpenTag); ok {
 		base = filepath.Dir(before)
 	}
 
@@ -81,21 +79,11 @@ func CheckDestination(dir string) error {
 	return nil
 }
 
-// IsHTTPURL reports whether s is an absolute http or https URL with a host.
-func IsHTTPURL(s string) bool {
-	u, err := url.Parse(s)
-	if u == nil {
-		logger.Pl.E("Failed to parse URL from %q", s)
-		return false
-	}
-	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
-}
-
 // ValidateNotifyURL checks a notification URL can be sent an HTTP POST request.
 //
 // url.Parse allows characters URLs can't contain, like spaces and '|', so those are rejected too.
 func ValidateNotifyURL(u string) error {
-	if !IsHTTPURL(u) || strings.ContainsAny(u, " \"<>\\^`{}|") {
+	if !sharedvalidation.IsHTTPURL(u) || strings.ContainsAny(u, " \"<>\\^`{}|") {
 		return fmt.Errorf("notification URL %q must be a valid http(s) URL", u)
 	}
 	return nil
@@ -108,22 +96,16 @@ func ValidateThumbnail(t string, strip bool) error {
 		return nil
 	case strip:
 		return errors.New("a thumbnail can't be both set and stripped")
-	case IsHTTPURL(t):
-		return nil
 	}
-	info, err := os.Stat(t)
-	if err != nil {
-		return fmt.Errorf("thumbnail %q is neither an http(s) URL nor a readable file: %w", t, err)
-	}
-	if !info.Mode().IsRegular() {
-		return fmt.Errorf("thumbnail %q is not a file", t)
+	if err := sharedvalidation.ValidateThumbnail(t); err != nil {
+		return fmt.Errorf("invalid thumbnail: %w", err)
 	}
 	return nil
 }
 
 // ValidateChannelURL checks a channel URL is an absolute http(s) URL, so it can't be read as a yt-dlp option or local file.
 func ValidateChannelURL(u string) error {
-	if !IsHTTPURL(u) {
+	if !sharedvalidation.IsHTTPURL(u) {
 		return fmt.Errorf("invalid channel URL %q: must be a full http:// or https:// URL", u)
 	}
 	return nil

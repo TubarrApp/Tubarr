@@ -16,6 +16,7 @@ import (
 	"tubarr/internal/models"
 
 	"github.com/TubarrApp/gocommon/logging"
+	"github.com/TubarrApp/gocommon/sharedconsts"
 )
 
 // ******************************** Reading ops files *********************************************************************************
@@ -134,15 +135,12 @@ func TestThumbnailUploadTypesMatchDialog(t *testing.T) {
 		t.Fatal("the dialog's thumbnail input has no accept list")
 	}
 	offered := strings.Split(string(accept[1]), ",")
-	if len(offered) != len(thumbnailExts) {
-		t.Errorf("the dialog offers %v, the upload accepts %v", offered, thumbnailExts)
+	if len(offered) != len(sharedconsts.ThumbnailExts) {
+		t.Errorf("the dialog offers %v, the upload accepts %v", offered, sharedconsts.ThumbnailExts)
 	}
 	for _, mime := range offered {
-		if _, ok := thumbnailExts[mime]; !ok {
+		if _, ok := sharedconsts.ThumbnailExts[mime]; !ok {
 			t.Errorf("the dialog offers %q, which the upload refuses", mime)
 		}
-	}
-	if strings.Contains(string(page), "WebP") {
-		t.Error("the dialog still names WebP, which the upload refuses")
 	}
 }

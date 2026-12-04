@@ -212,7 +212,7 @@ func TestMetarrLogToken(t *testing.T) {
 	if w := request(h, http.MethodPost, MetarrLogsPath, "line\n", nil); w.Code != http.StatusUnauthorized {
 		t.Fatalf("logs without token = %d, want 401", w.Code)
 	}
-	if w := request(h, http.MethodPost, MetarrLogsPath, "line\n", func(r *http.Request) { r.Header.Set(logTokenHeader, m.LogToken()) }); w.Code != http.StatusOK {
+	if w := request(h, http.MethodPost, MetarrLogsPath, "line\n", func(r *http.Request) { r.Header.Set(sharedconsts.TubarrLogTokenHeader, m.LogToken()) }); w.Code != http.StatusOK {
 		t.Fatalf("logs with token = %d, want 200", w.Code)
 	}
 }

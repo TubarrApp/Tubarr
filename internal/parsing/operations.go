@@ -53,35 +53,23 @@ func FillChannelTags(ops []string, c *models.Channel, cu *models.ChannelURL) []s
 // fillOpTags fills the channel tags in one op.
 func fillOpTags(op string, c *models.Channel, cu *models.ChannelURL) (string, error) {
 	var b strings.Builder
-	remaining := op
-	for {
-		// Find the next tag.
-		startIdx := strings.Index(remaining, openTemplate)
-		if startIdx == -1 {
-			break
-		}
-		endIdx := strings.Index(remaining[startIdx:], closeTemplate)
-		if endIdx == -1 {
-			break
-		}
-		endIdx += startIdx
-		tag := remaining[startIdx+len(openTemplate) : endIdx]
-
+	parts, _ := sharedtemplates.Split(op)
+	for _, p := range parts {
 		// Fill channel tags, writing any other as it is.
-		b.WriteString(remaining[:startIdx])
-		if sharedtemplates.ValidTag(tag, sharedtemplates.TubarrTemplateTags) {
-			name, _ := sharedtemplates.ParseTag(tag)
+		switch {
+		case !p.IsTag:
+			b.WriteString(p.Text)
+		case sharedtemplates.ValidTag(p.Text, sharedtemplates.TubarrTemplateTags):
+			name, _ := sharedtemplates.ParseTag(p.Text)
 			value, err := channelTagValue(name, c, cu)
 			if err != nil {
 				return "", err
 			}
 			b.WriteString(sharedparsing.Escape(value)) // Escaped, as a ':' in the value would split the op.
-		} else {
-			b.WriteString(remaining[startIdx : endIdx+len(closeTemplate)])
+		default:
+			b.WriteString(sharedtemplates.OpenTag + p.Text + sharedtemplates.CloseTag)
 		}
-		remaining = remaining[endIdx+len(closeTemplate):]
 	}
-	b.WriteString(remaining)
 	return b.String(), nil
 }
 

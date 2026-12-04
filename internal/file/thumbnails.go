@@ -19,20 +19,13 @@ import (
 	"github.com/TubarrApp/gocommon/sharedconsts"
 )
 
-// ErrThumbnailType is returned for an uploaded thumbnail that isn't a JPEG, PNG, or GIF image.
-var ErrThumbnailType = errors.New("thumbnails must be JPEG, PNG, or GIF images")
-
-// thumbnailExts maps the image types accepted for uploaded thumbnails to their file extensions.
-var thumbnailExts = map[string]string{
-	"image/jpeg": ".jpg",
-	"image/png":  ".png",
-	"image/gif":  ".gif",
-}
+// ErrThumbnailType is returned for an uploaded thumbnail that isn't a JPEG, PNG, GIF or WebP image.
+var ErrThumbnailType = errors.New("thumbnails must be JPEG, PNG, GIF or WebP images")
 
 // SaveThumbnail stores an uploaded image in a new file and returns its path. Earlier ones stay, as the upload's dialog may
 // be cancelled, until RemoveUnusedThumbnails.
 func SaveThumbnail(videoID int64, data []byte) (string, error) {
-	ext, ok := thumbnailExts[http.DetectContentType(data)]
+	ext, ok := sharedconsts.ThumbnailExts[http.DetectContentType(data)]
 	if !ok {
 		return "", ErrThumbnailType
 	}
